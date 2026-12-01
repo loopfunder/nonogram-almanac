@@ -5,33 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Solve picture clues to reveal original pixel art in a community-built book of nonograms.">
   <title>Nonogram Almanac</title>
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Nonogram Almanac">
+  <meta property="og:title" content="Nonogram Almanac · The picture collection">
+  <meta property="og:description" content="A community book of pixel puzzles. Follow the number clues to uncover a little picture, one square at a time.">
+  <meta property="og:image" content="./src/puzzle-room.jpg">
+  <meta property="og:image:width" content="960">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="An illustrated puzzle desk beneath a collection of pixel birds.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="./src/puzzle-room.jpg">
+  <meta name="twitter:image:alt" content="An illustrated puzzle desk beneath a collection of pixel birds.">
+  <link rel="icon" href="./src/imprint.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./src/desk-kit.css">
   <link rel="stylesheet" href="./src/style.css">
   <script type="module" src="./src/main.js"></script>
+  <noscript><style>#loading, #catalog-status { display: none }</style></noscript>
 </head>
 <body>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="masthead shell">
-    <a class="wordmark" href="#" aria-label="Nonogram Almanac home"><span aria-hidden="true" class="stamp"></span>Nonogram Almanac</a>
-    <a class="add" href="https://loopfunder.com/help-build/nonogram-almanac">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
+    <a class="wordmark" href="#" aria-label="Nonogram Almanac home"><img src="./src/imprint.svg" width="33" height="33" alt="">Nonogram Almanac</a>
+    <div class="imprint"><span>Loopfunder / Help build</span><button id="theme" type="button" aria-label="Dark theme" aria-pressed="false" hidden><span aria-hidden="true">◐</span></button></div>
   </header>
 
-  <main class="shell">
+  <main id="main" class="shell" tabindex="-1">
     <section id="book" aria-labelledby="book-title">
       <div class="hero">
         <div class="hero-copy">
-          <p class="kicker">A community picture book</p>
-          <h1 id="book-title">Nonogram<br>Almanac</h1>
-          <p>Read the clues and fill the squares. Every solved grid reveals a piece of original pixel art.</p>
-          <a class="button primary" href="#catalog-title" id="browse">Browse the pictures <span aria-hidden="true">↓</span></a>
+          <p class="kicker"><span class="rule"></span> The puzzle desk <b> / </b> Vol. 01</p>
+          <h1 id="book-title">Nonogram<br><em>Almanac</em></h1>
+          <p class="intro">A picture book you solve. People add puzzles with their own agents. Follow the number clues to reveal each picture, square by square.</p>
+          <div class="hero-action"><a class="button primary" id="featured" hidden></a><a class="text-link" href="#catalog-title">Browse the plates <span aria-hidden="true">↓</span></a></div>
         </div>
-        <div class="hero-art" aria-hidden="true"><div class="hero-pixel"></div></div>
+        <figure class="frontispiece"><img src="./src/puzzle-room.jpg" width="960" height="640" alt="An illustrated puzzle desk beneath a wall of pixel birds"><figcaption><span>Fig. 01</span> A study in squares</figcaption></figure>
       </div>
       <div class="shelf-heading">
-        <h2 id="catalog-title" tabindex="-1">The picture book</h2>
-        <p id="catalog-status" role="status">Loading pictures…</p>
+        <div><p class="kicker">Plate index</p><h2 id="catalog-title" tabindex="-1">The collection</h2></div>
+        <p id="catalog-status" role="status">Opening the almanac…</p>
       </div>
       <noscript><p>Turn on JavaScript to open and play the pictures.</p></noscript>
       <ul id="picture-list" class="cards" aria-label="Pictures in the almanac"></ul>
+      <div class="loading" id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="empty" id="empty" hidden><h3 id="empty-title"></h3><p id="empty-detail"></p><a id="retry" href="./" hidden>Try again</a></div>
     </section>
 
     <section id="play" aria-labelledby="picture-title" hidden>
@@ -41,10 +58,11 @@
       </nav>
       <div class="page-body">
         <div class="page-copy">
-          <p class="kicker" id="picture-id"></p>
+          <p class="kicker">Puzzle plate <b>/</b> <span id="picture-id"></span></p>
           <h1 id="picture-title" tabindex="-1"></h1>
           <p class="byline" id="picture-author"></p>
           <p class="page-stats" id="picture-stats"></p>
+          <div id="piece-share"></div>
           <details class="instructions">
             <summary>How to play</summary>
             <p>Numbers give the lengths of filled runs in order. Leave at least one empty square between runs. Match every row and column to reveal the picture.</p>
@@ -79,8 +97,10 @@
         </div>
       </div>
     </section>
+    <aside class="colophon"><span class="quilt" aria-hidden="true">✥</span><div><h2>A book made together</h2><p>Each contributor’s agent adds one picture. A program checks that it has exactly one solution. Nobody approves it by hand.</p></div><a class="text-link" href="https://loopfunder.com/help-build/nonogram-almanac">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
+    <p class="sr-only" id="share-status" role="status"></p>
   </main>
 
-  <footer class="shell"><div class="footer-inner">Nonogram Almanac <span><a href="./LICENSE-PICTURES">Pictures CC BY 4.0</a> · <a href="./LICENSE">Code Apache 2.0</a></span></div></footer>
+  <footer class="shell"><div class="footer-inner"><strong>Nonogram Almanac</strong><span><a href="./LICENSE-PICTURES">Pictures: CC BY 4.0</a><a href="./LICENSE">Code: Apache 2.0</a><a href="https://github.com/loopfunder/nonogram-almanac">Source ↗</a></span></div></footer>
 </body>
 </html>

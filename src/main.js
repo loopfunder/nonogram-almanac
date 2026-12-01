@@ -42,7 +42,7 @@ export async function loadBook(fetcher = fetch) {
       const entry = await getJson(fetcher, `./pictures/${id}.json`);
       const size = bitmapSize(entry);
       if (entry.id !== id) throw new Error('Wrong picture');
-      return { ...entry, size, filled: countInk(entry.rows), line_logic: true, author: 'Loopfunder' };
+      return { ...entry, size, filled: countInk(entry.rows), line_logic: true, author: 'unknown' };
     }));
     return { pictures: seeds.filter((seed) => seed.status === 'fulfilled').map((seed) => seed.value), fallback: true };
   }
@@ -63,11 +63,15 @@ function byline(picture) {
   return picture.author === 'unknown' ? 'Author unavailable' : `By ${picture.author.replace(/^~/, '')}`;
 }
 
+export function studyRows(rows) {
+  return rows.map((row, index) => [...row].map((pixel, column) =>
+    column + index < rows.length * .72 ? '.' : pixel).join(''));
+}
+
 function thumbnail(picture, solved) {
   const sample = element('div', 'thumbnail');
   sample.setAttribute('aria-hidden', 'true');
-  const pixels = solved ? picture.rows : picture.rows.map((_, r) =>
-    picture.rows.map((_, c) => (r === 0 || c === 0 || (r + 2 * c) % 13 === 0) ? '#' : '.').join(''));
+  const pixels = solved ? picture.rows : studyRows(picture.rows);
   sample.style.setProperty('--size', picture.size);
   for (const row of pixels) {
     for (const pixel of row) sample.append(element('span', pixel === '#' ? 'ink' : ''));
@@ -93,16 +97,50 @@ function writeProgress(picture) {
   }
 }
 
+function copyControl(picture) {
+  const wrapper = element('div', 'share');
+  const button = element('button', 'copy', 'Copy link');
+  button.type = 'button';
+  button.setAttribute('aria-label', `Copy link to ${picture.title}`);
+  button.onclick = async () => {
+    const url = new URL(`#${picture.id}`, location.href).href;
+    const feedback = document.getElementById('share-status');
+    try {
+      await navigator.clipboard.writeText(url);
+      button.textContent = 'Link copied';
+      feedback.textContent = `Copied the link to ${picture.title}.`;
+    } catch {
+      const field = wrapper.querySelector('input') ?? element('input');
+      field.readOnly = true;
+      field.setAttribute('aria-label', `Link to ${picture.title}`);
+      field.value = url;
+      wrapper.append(field);
+      field.select();
+      feedback.textContent = 'Copy the selected link.';
+    }
+  };
+  wrapper.append(button);
+  return wrapper;
+}
+
 function displayCard(picture, solved) {
   const item = element('li', 'card');
   const link = element('a', 'card-link');
   link.href = `#${picture.id}`;
   const meta = element('div', 'card-meta');
-  meta.append(element('span', 'folio', picture.id.toUpperCase()));
-  meta.append(element('span', '', solved ? 'Solved' : `${picture.size} × ${picture.size}`));
-  link.append(meta, thumbnail(picture, solved), element('h3', '', picture.title),
-    element('p', 'byline', byline(picture)), element('p', 'card-stats', `${picture.filled} filled · ${picture.line_logic ? 'Line logic' : 'Search proof'}`));
-  item.append(link);
+  meta.append(element('span', 'folio', `Plate ${picture.id.slice(1)}`));
+  meta.append(element('span', 'card-state', solved ? 'Solved' : 'Pixel study'));
+  const well = element('div', 'print-well');
+  well.append(meta, thumbnail(picture, solved));
+  const caption = element('div', 'caption');
+  caption.append(element('h3', '', picture.title), element('p', 'byline', byline(picture)), element('p', 'card-stats', stats(picture)));
+  link.append(well, caption);
+  const actions = element('div', 'card-actions');
+  const open = element('a', 'open', solved ? 'View picture →' : 'Play puzzle →');
+  open.href = link.href;
+  open.setAttribute('aria-label', `${solved ? 'View' : 'Play'} ${picture.title}`);
+  actions.append(open, copyControl(picture));
+  item.append(link, actions);
   return item;
 }
 
@@ -273,6 +311,23 @@ function mountPlayer(picture, state, nodes, onSolve) {
 
 async function mount() {
   const get = (id) => document.getElementById(id);
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  let preference;
+  try { preference = localStorage.getItem('almanac-theme'); } catch {}
+  const applyTheme = () => {
+    const dark = preference ? preference === 'dark' : media.matches;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    get('theme').setAttribute('aria-pressed', String(dark));
+  };
+  applyTheme();
+  media.addEventListener('change', applyTheme);
+  get('theme').hidden = false;
+  get('theme').onclick = () => {
+    preference = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('almanac-theme', preference); } catch {}
+    applyTheme();
+  };
+  document.querySelector('.skip').onclick = event => { event.preventDefault(); get('main').focus(); };
   const book = get('book');
   const play = get('play');
   const list = get('picture-list');
@@ -280,15 +335,29 @@ async function mount() {
   const states = new Map();
   const completed = readProgress();
   const { pictures, fallback } = await loadBook();
+  get('loading').hidden = true;
+  if (pictures.length) {
+    const first = pictures[0];
+    const featured = get('featured');
+    featured.href = `#${first.id}`;
+    featured.textContent = `Play ${first.title} →`;
+    featured.hidden = false;
+  } else {
+    get('empty').hidden = false;
+    get('empty-title').textContent = fallback ? 'The collection couldn’t be loaded' : 'The first plate belongs here';
+    get('empty-detail').textContent = fallback ? 'Check your connection and open the book again.' : 'No puzzles have been added yet. The first checked picture will appear here.';
+    get('retry').hidden = !fallback;
+  }
   get('catalog-status').textContent = pictures.length
     ? `${pictures.length} ${pictures.length === 1 ? 'picture' : 'pictures'}${fallback ? ' in the starter edition' : ''}`
-    : 'No pictures are available.';
+    : (fallback ? 'Collection unavailable' : '0 pictures');
   let previousId = null;
 
   function route() {
     const picture = pictures.find(({ id }) => window.location.hash === `#${id}`);
     book.hidden = Boolean(picture);
     play.hidden = !picture;
+    document.title = picture ? `${picture.title} · Nonogram Almanac` : 'Nonogram Almanac';
     if (!picture) {
       list.replaceChildren(...pictures.map((entry) => displayCard(entry, states.get(entry.id)?.solved
         || completed[entry.id] === entry.rows.join('/'))));
@@ -301,9 +370,11 @@ async function mount() {
     get('picture-id').textContent = picture.id.toUpperCase();
     get('picture-author').textContent = byline(picture);
     get('picture-stats').textContent = stats(picture);
+    get('piece-share').replaceChildren(copyControl(picture));
+    get('next').hidden = pictures.length < 2;
     get('next').href = pictures.length > 1 ? `#${pictures[(pictures.indexOf(picture) + 1) % pictures.length].id}` : '#';
     const nodes = Object.fromEntries(['table', 'status', 'undo', 'reset', 'reveal', 'revealText', 'note', 'controls'].map((id) => [id, get(id)]));
-    nodes.status.textContent = '';
+    nodes.status.textContent = 'Fill the squares that match the clues.';
     nodes.reveal.hidden = true;
     nodes.controls.hidden = false;
     const restored = completed[picture.id] === picture.rows.join('/');
@@ -312,6 +383,7 @@ async function mount() {
       history: [], active: 0, solved: restored,
     });
     mountPlayer(picture, states.get(picture.id), nodes, () => writeProgress(picture));
+    if (states.get(picture.id).solved) nodes.status.textContent = 'Solved. Your picture is revealed.';
     title.focus();
   }
 
