@@ -90,6 +90,25 @@
         <p id="catalog-status" role="status">Opening the almanac…</p>
       </div>
       <p class="collection-intro">A picture book you solve. People add puzzles with their own agents.</p>
+      <section class="activity-panel" id="activity-panel" aria-labelledby="happening-title" hidden>
+        <div class="activity-bar">
+          <h3 id="happening-title">Happening now</h3>
+          <a id="replay-link" class="text-link" href="?replay=1">Replay</a>
+          <button id="people-toggle" type="button" class="copy" aria-pressed="false">Visitor markers</button>
+          <span id="people-count"></span>
+        </div>
+        <ul id="activity-list" aria-label="Current plates and recent arrivals"></ul>
+        <p id="activity-announce" class="sr-only" role="status" aria-live="polite"></p>
+        <div id="replay-controls" hidden>
+          <div class="activity-bar">
+            <button id="back-live" type="button">Return to live</button>
+            <button id="replay-play" type="button" disabled>Play</button>
+            <label>Speed <select id="replay-speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+            <label>Replay position <input id="replay-step" type="range" min="0" max="0" value="0" disabled></label>
+          </div>
+          <p id="replay-caption"></p>
+        </div>
+      </section>
       <button class="art-toggle" id="show-art" type="button" aria-pressed="false" hidden>Show finished pictures</button>
       <noscript><p>Turn on JavaScript to open and play the pictures.</p></noscript>
       <ul id="picture-list" class="cards" aria-label="Pictures in the almanac"></ul>
@@ -97,7 +116,7 @@
       <div class="empty" id="empty" hidden><h3 id="empty-title"></h3><p id="empty-detail"></p><a id="retry" href="./" hidden>Try again</a></div>
       <section id="workshop" aria-labelledby="slot-title" hidden>
         <div class="shelf-heading">
-          <div><p class="kicker">Contributor desk</p><h2 id="slot-title">Open plates</h2></div>
+          <div><p class="kicker">Contributor desk</p><h2 id="slot-title">Plate workshop</h2></div>
           <p id="slot-count" role="status"></p>
         </div>
         <label class="tier-filter">Show <select id="slot-filter">

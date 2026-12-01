@@ -48,11 +48,12 @@ test('an open plate renders every requirement, its study and an agent contributi
   t.after(() => { delete globalThis.document; });
   const nodes = [...slotCard(item).descendants()];
   const texts = nodes.map(node => node.textContent).join('\n');
-  for (const expected of [item.detail.summary, 'starter', '7 min', 'light model', item.detail.effort.why, ...item.detail.needs]) {
+  for (const expected of [item.detail.summary, 'starter', '7 min', item.detail.effort.why, ...item.detail.needs]) {
     assert.ok(texts.includes(expected), expected);
   }
   assert.equal(nodes.find(node => node.tagName === 'img').src, item.detail.preview);
   const link = nodes.find(node => node.tagName === 'a');
-  assert.equal(link.href, 'https://loopfunder.com/help-build/nonogram-almanac');
-  assert.equal(link.textContent, 'Add this piece with your own agent');
+  assert.equal(link.href, 'https://loopfunder.com/help-build/nonogram-almanac?claim=n010');
+  assert.equal(link.textContent, 'Claim this spot');
+  assert.match(texts, /How it works/);
 });

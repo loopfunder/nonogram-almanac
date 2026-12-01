@@ -1,5 +1,11 @@
 import { puzzleClues, matchesClues, setMark, navigateCell, describePicture } from './engine.js';
 
+import { LiveBook, markerText, watchBook } from './live-book.js';
+import { replayControls } from './book-replay.js';
+import { mountPresence } from './book-presence.js';
+export { LiveBook } from './live-book.js';
+export { planReplay } from './book-replay.js';
+
 const idPattern = /^n(?:00[1-9]|0[12][0-9]|03[0-3])$/;
 const seedIds = ['n001', 'n002', 'n003'];
 const markNames = ['unmarked', 'filled', 'crossed out'];
@@ -53,6 +59,10 @@ function element(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+function textIfChanged(node, text) {
+  if (node.textContent !== text) node.textContent = text;
 }
 
 function stats(picture) {
@@ -112,24 +122,34 @@ function plateImage(path, className) {
   return image;
 }
 
-export function slotCard(item) {
+export function slotCard(item, marker) {
   const { detail, item_id: id, spec, title } = item;
   const card = element('li', 'slot-card');
-  const header = element('div', 'slot-header');
+  card.setAttribute('data-plate', id);
+  card.setAttribute('data-state', marker?.state ?? 'open');
+  const disclosure = element('details');
+  const header = element('summary', 'slot-header');
   const heading = element('div');
   heading.append(element('p', 'folio', `Plate ${id.slice(1)} · ${detail.tier}`), element('h3', '', title));
+  heading.append(element('span', 'slot-effort', `About ${detail.effort.minutes} min`));
+  heading.append(element('span', 'slot-marker', markerText(marker)));
+  header.title = markerText(marker);
   header.append(plateImage(detail.preview, 'slot-image'), heading);
   const body = element('div', 'slot-body');
-  body.append(element('p', '', detail.summary),
-    element('p', 'card-stats', `${spec.size} × ${spec.size} · About ${detail.effort.minutes} min · ${detail.effort.model} model`));
+  body.append(element('p', '', detail.summary));
+  if (spec?.size) body.append(element('p', 'card-stats', `${spec.size} × ${spec.size}`));
   const requirements = element('details');
   const needs = element('ul');
   needs.append(...detail.needs.map(line => element('li', '', line)));
   requirements.append(element('summary', '', 'Drawing requirements'), needs, element('p', '', detail.effort.why));
-  const link = element('a', 'text-link', 'Add this piece with your own agent');
-  link.href = 'https://loopfunder.com/help-build/nonogram-almanac';
-  body.append(requirements, link);
-  card.append(header, body);
+  body.append(requirements);
+  if (!marker) {
+    const link = element('a', 'text-link', 'Claim this spot');
+    link.href = 'https://loopfunder.com/help-build/nonogram-almanac?claim=' + encodeURIComponent(id);
+    body.append(element('p', '', 'How it works · Reserve this plate on the board and give the drawing brief to your agent.'), link);
+  }
+  disclosure.append(header, body);
+  card.append(disclosure);
   return card;
 }
 
@@ -179,6 +199,7 @@ function copyControl(picture) {
 
 export function displayCard(picture, solved, showArt) {
   const item = element('li', 'card');
+  item.setAttribute('data-plate', picture.id);
   const link = element('a', 'card-link');
   link.href = `#${picture.id}`;
   const meta = element('div', 'card-meta');
@@ -387,52 +408,209 @@ async function mount() {
   const list = get('picture-list');
   const title = get('picture-title');
   const states = new Map();
+  let playingRows;
   const completed = readProgress();
-  const { pictures, openSlots = [], fallback } = await loadBook();
-  const artToggle = get('show-art');
-  artToggle.hidden = pictures.length === 0;
-  let showArt = false;
+  const live = new LiveBook(await loadBook());
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const presence = mountPresence(motion);
+  const artToggle = get('show-art'), slotFilter = get('slot-filter');
+  let pictures = live.pictures, previousId = null, showArt = false, replaying = false;
+  let mountedId = null;
+  const featuredPicture = () => pictures.find(picture => picture.size === 10) ?? pictures[0];
+  let previousRows = new Map();
+  const keys = new WeakMap();
+
+  // Retain unchanged cards, open briefs and focus across polls and tier changes.
+  function reconcile(parent, records) {
+    const existing = new Map([...parent.children].map(node => [node.dataset.plate ?? node.dataset.key, node]));
+    for (const [i, { id, key, make }] of records.entries()) {
+      let node = existing.get(id);
+      existing.delete(id);
+      if (!node || keys.get(node) !== key) {
+        const next = make(), focused = node?.contains(document.activeElement);
+        const details = next.querySelector('details');
+        if (details && node?.querySelector('details')?.open) details.open = true;
+        node?.replaceWith(next);
+        node = next;
+        keys.set(node, key);
+        if (focused) node.querySelector('summary,a')?.focus({ preventScroll: true });
+      }
+      if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null);
+    }
+    for (const node of existing.values()) node.remove();
+  }
+
+  function shelf(entries, outlines = [], highlight, historical = false) {
+    const records = entries.map(entry => {
+      const saved = states.get(entry.id);
+      const solved = (saved?.bitmap === entry.rows.join('/') && saved.solved) || completed[entry.id] === entry.rows.join('/');
+      const credit = live.credit(entry);
+      const landed = !historical && live.arrived.has(entry.id);
+      const caption = landed || live.accepted.has(entry.id) ? (credit ? 'Placed by ' + credit : 'Placed') : '';
+      return { id: entry.id, key: JSON.stringify([entry, solved, showArt, caption, landed]), make() {
+        const node = displayCard(entry, solved, showArt);
+        if (caption) node.querySelector('.byline').textContent = caption;
+        if (landed && Date.now() - live.arrived.get(entry.id) < 5000) node.classList.add('arriving');
+        return node;
+      } };
+    });
+    for (const row of outlines) records.push({ id: row.item_id, key: JSON.stringify(row), make() {
+      const node = element('li', 'historical-plate');
+      node.dataset.plate = row.item_id;
+      node.append(element('span', 'folio', 'Plate ' + row.item_id.slice(1)),
+        element('h3', '', row.title || row.item_id), element('p', '', 'Historical outline · artwork unavailable'));
+      return node;
+    } });
+    reconcile(list, records);
+    if (highlight) list.querySelector('[data-plate="' + highlight + '"]')?.classList.add('arriving');
+  }
+
+  function slots() {
+    const selected = live.slots.filter(item => !slotFilter.value || item.detail.tier === slotFilter.value);
+    let openCount = 0;
+    const records = selected.map(item => {
+      const marker = live.marker(item.item_id);
+      if (!marker) openCount++;
+      return { id: item.item_id, key: JSON.stringify([item, marker?.state, marker?.handle]), make: () => slotCard(item, marker) };
+    });
+    reconcile(get('slot-list'), records);
+    textIfChanged(get('slot-count'), openCount + (openCount === 1 ? ' open plate' : ' open plates'));
+    get('workshop').hidden = !live.slots.length;
+  }
+
+  function strip() {
+    const rows = [];
+    for (const slot of live.slots) {
+      const marker = live.marker(slot.item_id);
+      if (marker) rows.push({ id: slot.item_id, title: slot.title, label: markerText(marker), at: marker.since || marker.at });
+    }
+    const arrivals = pictures.map(p => {
+      const credit = live.credit(p);
+      return { id: p.id, title: p.title, label: credit ? 'Placed by ' + credit : 'Placed · builder unrecorded',
+        at: live.accepted.get(p.id)?.at || (live.arrived.has(p.id) ? new Date(live.arrived.get(p.id)).toISOString() : null) };
+    });
+    for (const [id, event] of live.reopened) {
+      if (pictures.some(p => p.id === id) || live.marker(id)) continue;
+      arrivals.push({ id, title: live.briefs.get(id)?.title ?? event.title ?? id,
+        label: event.kind === 'removed' ? 'Removed' : 'Reopened', at: event.at });
+    }
+    arrivals.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
+    rows.push(...arrivals.slice(0, 5));
+    const current = new Map(rows.map(r => [r.id, r.label]));
+    const changes = rows.filter(r => previousRows.get(r.id) !== r.label).map(r => r.title + ' · ' + r.label);
+    for (const [id] of previousRows) {
+      if (!current.has(id) && live.briefs.has(id) && !pictures.some(p => p.id === id))
+        changes.push(live.briefs.get(id).title + ' · Available in the published edition');
+    }
+    if (changes.length) get('activity-announce').textContent = changes.join('. ');
+    previousRows = current;
+    const records = rows.map(row => {
+      const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(row.at)) / 60000));
+      const time = !Number.isFinite(minutes) ? 'Date unrecorded' : minutes < 1 ? 'Just now'
+        : minutes < 60 ? minutes + 'm ago' : minutes < 1440 ? Math.floor(minutes / 60) + 'h ago' : Math.floor(minutes / 1440) + 'd ago';
+      return { id: row.id, key: JSON.stringify([row, time]), make() {
+        const node = element('li');
+        const accessible = pictures.some(p => p.id === row.id) || live.briefs.has(row.id);
+        const link = element(accessible ? 'a' : 'span', '', row.title);
+        // A separate key keeps strip links outside the presence coordinate surface.
+        node.dataset.key = row.id;
+        if (accessible) link.href = '#' + row.id;
+        node.append(link, element('small', '', row.label + ' · ' + time));
+        return node;
+      } };
+    });
+    reconcile(get('activity-list'), records);
+  }
+
+  function updateLive() {
+    if (replaying) return;
+    pictures = live.pictures;
+    const fallback = live.edition.fallback;
+    const first = featuredPicture();
+    if (first) get('featured').href = '#' + first.id;
+    get('empty').hidden = Boolean(first);
+    if (!first) {
+      get('empty-title').textContent = fallback ? 'The collection couldn’t be loaded' : 'The first plate belongs here';
+      get('empty-detail').textContent = fallback ? 'Check your connection and open the book again.' : 'The first checked picture will appear here.';
+      get('retry').hidden = !fallback;
+    }
+    artToggle.hidden = !first;
+    textIfChanged(get('catalog-status'), pictures.length + (pictures.length === 1 ? ' picture' : ' pictures') + (fallback ? ' in the starter edition' : ''));
+    const focusId = document.activeElement?.closest('#slot-list [data-plate], #picture-list [data-plate]')?.dataset.plate;
+    slots();
+    shelf(pictures);
+    if (focusId && document.activeElement === document.body)
+      book.querySelector('[data-plate="' + focusId + '"] :is(summary,a)')?.focus({ preventScroll: true });
+    strip();
+    presence.paint();
+    const routed = pictures.find(p => location.hash === '#' + p.id) ?? featuredPicture();
+    if ((routed?.id ?? null) !== mountedId || (routed && routed.rows.join('/') !== playingRows)) route();
+  }
   artToggle.onclick = () => {
     showArt = !showArt;
     artToggle.setAttribute('aria-pressed', String(showArt));
-    renderCards();
+    updateLive();
   };
-  const slotFilter = get('slot-filter');
-  const renderSlots = () => {
-    const selected = openSlots.filter(item => !slotFilter.value || item.detail.tier === slotFilter.value);
-    get('slot-list').replaceChildren(...selected.map(slotCard));
-    get('slot-count').textContent = `${selected.length} open ${selected.length === 1 ? 'plate' : 'plates'}`;
-  };
-  get('workshop').hidden = openSlots.length === 0;
-  slotFilter.onchange = renderSlots;
-  renderSlots();
+  slotFilter.onchange = () => { slots(); presence.paint(); };
   get('loading').hidden = true;
-  const first = pictures.find(picture => picture.size === 10) ?? pictures[0];
-  if (first) get('featured').href = `#${first.id}`;
-  else {
-    get('empty').hidden = false;
-    get('empty-title').textContent = fallback ? 'The collection couldn’t be loaded' : 'The first plate belongs here';
-    get('empty-detail').textContent = fallback ? 'Check your connection and open the book again.' : 'No puzzles have been added yet. The first checked picture will appear here.';
-    get('retry').hidden = !fallback;
+  get('activity-panel').hidden = false;
+  const watch = watchBook(live, signal => loadBook(path => fetch(path, { signal, cache: 'no-cache' })), updateLive);
+  function availability() {
+    watch(!document.hidden && !replaying);
+    presence.enable(!document.hidden && !replaying && !book.hidden);
   }
-  get('catalog-status').textContent = pictures.length
-    ? `${pictures.length} ${pictures.length === 1 ? 'picture' : 'pictures'}${fallback ? ' in the starter edition' : ''}`
-    : (fallback ? 'Collection unavailable' : '0 pictures');
-  let previousId;
-
-  function renderCards() {
-    list.replaceChildren(...pictures.map(entry => displayCard(entry, states.get(entry.id)?.solved
-      || completed[entry.id] === entry.rows.join('/'), showArt)));
-  }
+  const replay = replayControls({
+    world: live, motion,
+    draw(frame, highlight, end) {
+      shelf(frame.pictures, frame.outlines, highlight, !end);
+      textIfChanged(get('catalog-status'), 'Replay');
+      get('workshop').hidden = !end || !live.slots.length;
+    },
+    mode(active) {
+      replaying = active;
+      get('happening-title').textContent = active ? 'Edition replay' : 'Happening now';
+      for (const id of ['activity-list', 'activity-announce', 'people-toggle', 'people-count']) get(id).hidden = active;
+      if (active) {
+        book.hidden = false; play.hidden = true;
+        get('featured').hidden = artToggle.hidden = get('empty').hidden = true;
+      } else {
+        updateLive();
+        route();
+      }
+      availability();
+    },
+  });
 
   function route() {
-    const linked = pictures.find(({ id }) => window.location.hash === `#${id}`);
+    const linked = pictures.find(({ id }) => location.hash === '#' + id);
+    if (replaying) {
+      if (!linked) return;
+      replay.change(false);
+      return;
+    }
+    const first = featuredPicture();
     const picture = linked ?? first;
     book.hidden = Boolean(linked);
     play.hidden = !picture;
+    availability();
     document.title = linked ? `${linked.title} · Nonogram Almanac` : 'Nonogram Almanac';
-    if (!linked) renderCards();
-    if (!picture) return;
+    if (!linked) {
+      shelf(pictures);
+      const id = location.hash.slice(1);
+      if (live.slots.some(s => s.item_id === id)) {
+        slotFilter.value = '';
+        slots();
+        const details = get('slot-list').querySelector('[data-plate="' + id + '"] details');
+        details.open = true;
+        details.querySelector('summary').focus();
+      }
+      presence.paint();
+    }
+    mountedId = picture?.id ?? null;
+    if (!picture) {
+      previousId = null;
+      return;
+    }
     get('featured').hidden = Boolean(linked);
     get('plate-label').textContent = linked ? 'Puzzle plate' : 'Featured puzzle';
     get('dimensions').textContent = `${picture.size} × ${picture.size}`;
@@ -451,24 +629,32 @@ async function mount() {
     nodes.reveal.hidden = true;
     nodes.controls.hidden = false;
     const restored = completed[picture.id] === picture.rows.join('/');
-    if (!states.has(picture.id)) states.set(picture.id, {
+    playingRows = picture.rows.join('/');
+    if (states.get(picture.id)?.bitmap !== playingRows) states.set(picture.id, {
+      bitmap: playingRows,
       marks: restored ? Uint8Array.from(picture.rows.join(''), (pixel) => pixel === '#' ? 1 : 0) : new Uint8Array(picture.size ** 2),
       history: [], active: 0, solved: restored,
     });
     mountPlayer(picture, states.get(picture.id), nodes, () => {
       writeProgress(picture);
-      renderCards();
+      if (!replaying) shelf(pictures);
     });
     if (states.get(picture.id).solved) nodes.status.textContent = 'Solved. Your picture is revealed.';
     if (linked) title.focus();
-    else if (previousId && ['', '#catalog-title'].includes(window.location.hash)) {
+    else if (previousId && ['', '#catalog-title'].includes(location.hash)) {
       (list.querySelector(`[href="#${previousId}"]`) ?? get('catalog-title')).focus();
-    } else if (window.location.hash === '#catalog-title') get('catalog-title').focus();
-    previousId = linked?.id;
+    } else if (location.hash === '#catalog-title') get('catalog-title').focus();
+    previousId = linked?.id ?? null;
   }
 
   window.addEventListener('hashchange', route);
-  route();
+  window.addEventListener('popstate', replay.sync);
+  document.addEventListener('visibilitychange', availability);
+  window.addEventListener('pagehide', () => { watch(false); presence.enable(false); });
+  window.addEventListener('pageshow', availability);
+  updateLive();
+  replay.sync();
+  if (!replaying) route();
 }
 
 if (typeof document !== 'undefined') void mount();

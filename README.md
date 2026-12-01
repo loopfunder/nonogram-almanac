@@ -45,3 +45,29 @@ Run `npm test` for the checker, player, registry, gate, and workflow tests. The 
 The Pages workflow builds the catalog from the default branch and its history. Set GitHub Pages to use GitHub Actions. Require the `desk-check` status on the default branch, block force pushes and deletion, and configure the trusted desk App for its branch and merge operations. Asset paths are relative so the same site works at the repository path or on its own domain.
 
 Code is Apache 2.0 and pictures are CC BY 4.0. [Code license](LICENSE) · [Picture license](LICENSE-PICTURES) · [Attribution notice](NOTICE) · [Security reports](SECURITY.md)
+
+## Watch the almanac
+
+Each plate in the workshop opens a brief with its picture, tier, estimated minutes and a link to reserve that specific plate on the board. An occupied plate shows the builder or check status. Finished plates open the puzzle. A link such as `#n014` opens the corresponding brief or published puzzle.
+
+Happening now follows the public activity feed while the page is visible. The gallery independently refreshes `./pictures/index.json`. New art appears when Pages publishes it. A failed refresh keeps the last complete edition. If the first index read fails, the viewer tries the three local starter files. The workshop uses the briefs in the index. If a formerly built plate reopens before Pages supplies its brief, the viewer can recover that plate’s metadata from the public board.
+
+Open **Replay** or append `?replay=1` to the site address. The scrubber follows placements and withdrawals. Undated founding plates open the sequence, and past placements without published artwork appear as outlines. A partial or unavailable timeline still ends at the published edition. **Return to live** restores the shelf and its polling. Reduced motion pauses replay at the beginning and disables animation. **Visitor markers** controls optional presence, which starts off with reduced motion.
+
+### Headless verification and replay export
+
+The viewer uses static files and browser APIs. The existing Pages assembly includes the viewer modules under `src/`, the generated index under `pictures/`, and the artwork and replay media under `thumbs/` and `shots/`.
+
+With an existing Python Playwright installation and a headless Chromium executable, run the interaction checks at both widths. All external browser requests are intercepted during these checks.
+
+```sh
+python3 test/book-browser.py --browser /path/to/chrome-headless-shell
+```
+
+The optional recorder also uses an existing FFmpeg executable. It samples the viewer’s replay scrubber, shows finished pictures, and frames the shelf as a contact sheet. The default input is the locally assembled edition and the public timeline. Use `--published` for the public Pages index and thumbnail snapshot, or `--offline` for the local edition in published order. The browser path can be omitted when Playwright’s matching headless executable is already available.
+
+```sh
+node tools/make-replay.mjs --published --browser /path/to/chrome-headless-shell
+```
+
+The outputs are `shots/almanac-history.webm` and `shots/almanac-history.jpg`. The recorder runs independently of the contribution check and test suite.

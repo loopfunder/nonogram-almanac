@@ -211,3 +211,33 @@ tbody tr:last-child .square { border-bottom: 2px solid var(--major); }
 .clue-study { padding:1rem 0 .5rem; border-top:1px solid var(--edge); margin-top:.5rem }
 .clue-study h2 { font-size:1.45rem; margin-bottom:.35rem }
 .clue-study p { color:var(--muted); font-size:.92rem }
+
+.activity-panel { margin:1rem 0; padding:.85rem 1rem; border-block:1px solid var(--edge); background:var(--wash) }
+.activity-bar { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem 1rem }
+.activity-bar h3 { margin-right:auto; font-size:1.55rem }
+.activity-bar #people-toggle[aria-pressed="true"] { color:var(--accent); text-decoration-thickness:2px }
+.activity-bar label { display:inline-flex; gap:.45rem; align-items:center; flex-wrap:wrap }
+.activity-bar button,.activity-bar select { min-height:44px }
+.activity-bar input { max-width:100%; accent-color:var(--accent) }
+#replay-controls button,#replay-controls select { padding:.35rem .7rem; border:1px solid var(--edge); background:var(--card); color:var(--ink); border-radius:3px }
+#replay-caption { margin-top:.5rem }
+#activity-list { list-style:none; display:flex; flex-wrap:wrap; gap:.5rem 1.4rem; margin:.4rem 0; padding:0 }
+#activity-list li { display:grid; font-size:.88rem }
+#activity-list small,.slot-effort { color:var(--muted) }
+.slot-header { cursor:pointer; min-height:8rem }
+.slot-header:hover { background:var(--hover) }
+.slot-header::after { content:'⌄'; margin-left:auto; color:var(--accent) }
+.slot-card details[open] > .slot-header::after { content:'⌃' }
+.slot-marker,.slot-effort { display:block; font:600 .73rem/1.6 var(--mono) }
+.slot-marker { margin-top:.25rem; color:var(--accent) }
+[data-state="claimed"] .slot-marker::before { content:'⚑ '; color:var(--gold) }
+.slot-card:is([data-state="submitted"],[data-state="checked"],[data-state="agreeing"]) { outline:2px dashed var(--gold); outline-offset:-2px }
+.slot-card,.card,.historical-plate { position:relative; min-width:0 }
+.visitor { position:absolute; width:.75rem; height:.75rem; transform:translate(-50%,-50%); border-radius:50%; background:var(--gold); border:2px solid var(--paper); box-shadow:0 0 0 1px var(--ink); pointer-events:none }
+.historical-plate { padding:1rem; border:1px dashed var(--major); min-height:8rem }
+@media (prefers-reduced-motion:no-preference) {
+  .arriving { animation:plate-arrive 1.3s ease-out }
+  .slot-card:is([data-state="submitted"],[data-state="checked"],[data-state="agreeing"]) { animation:proof-outline 2.8s ease-in-out infinite alternate }
+  @keyframes plate-arrive { from { transform:translateY(-.45rem); box-shadow:0 0 0 4px var(--gold) } to { transform:none; box-shadow:0 0 0 0 transparent } }
+  @keyframes proof-outline { to { outline-color:var(--edge) } }
+}
