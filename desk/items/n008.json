@@ -1,0 +1,16 @@
+{
+  "item_id": "n008",
+  "title": "A warm-up",
+  "brief": "Draw an original 10-by-10 picture for the Nonogram Almanac. Save one file at pictures/n008.json and title your pull request n008.\n\nRead docs/FORMAT.md. Create a JSON object with id, title, rows and an optional note. Use # for ink and . for paper. Fill 30 to 70 percent of the cells and put ink in every row and column.\n\nFor a quick start, draw a skyline with a continuous baseline and a tallest point on the top row. Simpler outlines make it easier to get unambiguous clues.\n\nRun node tools/desk-check/local.mjs pictures/n008.json before submitting.",
+  "acceptance": "One new UTF-8 JSON file of at most 4,096 bytes in the assigned slot. The grid fits the item spec, has exactly one solution from its row and column clues, and differs from every merged picture under turns, mirrors and ink inversion. The local check prints ACCEPTED.",
+  "slot_path": "pictures/n008.json",
+  "check_kind": "auto",
+  "points": 10,
+  "depends_on": [],
+  "spec": {
+    "size": 10,
+    "min_filled_pct": 30,
+    "max_filled_pct": 70,
+    "no_empty_lines": true
+  }
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Phone player regression</title>
+<p id="result" role="status">Running…</p>
+<script type="module">
+// Serve the checkout and open test/phone-layout.html, at root or under a prefix.
+const result = document.querySelector('#result');
+const frame = document.createElement('iframe');
+frame.width = 375;
+frame.height = 667;
+frame.style.border = '0';
+const base = new URL('../', location.href);
+const assert = (condition, message) => { if (!condition) throw new Error(message); };
+async function until(test, message) {
+  const deadline = performance.now() + 5000;
+  while (!test()) {
+    assert(performance.now() < deadline, message);
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+}
+const progressKey = 'nonogram-almanac:solved';
+const previousProgress = localStorage.getItem(progressKey);
+try {
+  assert(previousProgress === null, 'Open this regression in a fresh test browser context');
+  frame.src = new URL('./#n003', base);
+  document.body.append(frame);
+  const doc = () => frame.contentDocument;
+  const get = selector => doc().querySelector(selector);
+  await until(() => doc()?.querySelectorAll('.cell').length === 400, 'Missing 20×20 deep link');
+  assert(doc().documentElement.scrollWidth === 375, 'Document overflows phone');
+  const view = get('.board-view');
+  const first = get('.cell').getBoundingClientRect();
+  assert(first.width >= 24 && first.height >= 24, 'Touch target is ' + first.width + 'px');
+  const rowClue = get('tbody th');
+  const left = rowClue.getBoundingClientRect().left;
+  view.scrollLeft = view.scrollWidth;
+  assert(view.scrollLeft > 0, 'Wide board should pan');
+  assert(Math.abs(rowClue.getBoundingClientRect().left - left) < 2, 'Row clues scroll away');
+  const last = get('[data-index="399"]');
+  last.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  await until(() => {
+    const rect = last.getBoundingClientRect();
+    return doc().elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === last;
+  }, 'Last cell covered');
+  last.click();
+  assert(last.dataset.mark === '1', 'Last cell cannot be filled');
+  get('#undo').click();
+  assert(last.dataset.mark === '0' && doc().activeElement === last, 'Undo lost cell focus');
+  const next = get('#next').hash;
+  get('#next').click();
+  await until(() => get('#picture-id').textContent.toLowerCase() === next.slice(1), 'Next page lost prefix');
+  frame.contentWindow.location.hash = '#n001';
+  await until(() => get('#picture-id').textContent === 'N001', 'Missing first seed');
+  assert(get('#reveal').hidden, 'Expected a fresh unsolved board');
+  const seed = await (await fetch(new URL('pictures/n001.json', base))).json();
+  for (const [i, pixel] of [...seed.rows.join('')].entries()) {
+    if (pixel === '#') get('[data-index="' + i + '"]').click();
+  }
+  assert(!get('#reveal').hidden && get('#revealText').textContent.includes('Row 10'), 'Missing solved text');
+  assert(get('.board-view').scrollWidth <= get('.board-view').clientWidth + 1, 'Reveal does not fit');
+  get('.page-nav a').click();
+  await until(() => !get('#book').hidden, 'Catalog unavailable');
+  assert(doc().querySelectorAll('.card').length >= 3, 'Missing seeds');
+  for (const entry of frame.contentWindow.performance.getEntriesByType('resource')) {
+    assert(entry.name.startsWith(base.href), 'Resource escaped prefix: ' + entry.name);
+  }
+  result.textContent = 'PASS';
+} catch (error) {
+  result.textContent = 'FAIL — ' + error.message;
+} finally {
+  if (previousProgress === null) localStorage.removeItem(progressKey);
+}
+</script>

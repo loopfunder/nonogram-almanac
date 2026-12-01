@@ -1,0 +1,33 @@
+{
+  "slug": "nonogram-almanac",
+  "check_name": "desk-check",
+  "desk_bot_id": 363262555,
+  "licence": "Apache-2.0 (code), CC-BY-4.0 (pictures)",
+  "slots": [
+    {
+      "pattern": "^pictures/(?<item>n(?:00[1-9]|0[12][0-9]|03[0-3]))\\.json$",
+      "item_id": "{item}",
+      "max_bytes": 4096,
+      "description": "One original picture, pictures/n001.json to pictures/n033.json. Format: docs/FORMAT.md."
+    }
+  ],
+  "protected": [
+    "tools/**",
+    ".github/**",
+    "desk/**",
+    "tests/**",
+    "test/**",
+    "docs/**",
+    "src/**",
+    "index.html",
+    "pictures/index.json",
+    "package.json",
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE",
+    "LICENSE-PICTURES",
+    "NOTICE",
+    ".gitignore"
+  ]
+}

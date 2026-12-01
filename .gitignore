@@ -1,0 +1,20 @@
+node_modules/
+.DS_Store
+*.log
+# CI scratch space; never committed
+scratch/
+base/
+pr.git/
+_site/
+# the picture index is built when the site is deployed (or locally: npm run registry)
+pictures/index.json
+.env
+.env.*
+# local agent tooling
+.claude/
+witnesses/
+.test-*/
+.qa-*/
+# Brief and research supplied to the initial build
+/SPEC.md
+/IDEA.json

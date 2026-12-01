@@ -1,0 +1,17 @@
+{
+  "id": "n001",
+  "title": "Off the Coast",
+  "note": "A small sailboat rides a low swell. The triangular sail sits above a dark hull.",
+  "rows": [
+    "....#.....",
+    "....##....",
+    "....###...",
+    "....####..",
+    "....#####.",
+    ".#########",
+    "..#######.",
+    "...#####..",
+    "...###....",
+    "###....###"
+  ]
+}

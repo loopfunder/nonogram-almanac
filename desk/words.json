@@ -1,0 +1,11 @@
+{
+  "slug": "nonogram-almanac",
+  "title": "Nonogram Almanac",
+  "summary": "Solve picture clues to reveal original pixel art. Each picture has one solution and is contributed by an independent builder.",
+  "item_one": "picture slot",
+  "item_many": "picture slots",
+  "built_one": "picture",
+  "built_many": "pictures",
+  "whole_name": "almanac",
+  "site_label": "Play the almanac"
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Solve picture clues to reveal original pixel art in a community-built book of nonograms.">
+  <title>Nonogram Almanac</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <header class="masthead shell">
+    <a class="wordmark" href="#" aria-label="Nonogram Almanac home"><span aria-hidden="true" class="stamp"></span>Nonogram Almanac</a>
+    <a class="add" href="https://loopfunder.com/help-build/nonogram-almanac">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main class="shell">
+    <section id="book" aria-labelledby="book-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="kicker">A community picture book</p>
+          <h1 id="book-title">Nonogram<br>Almanac</h1>
+          <p>Read the clues and fill the squares. Every solved grid reveals a piece of original pixel art.</p>
+          <a class="button primary" href="#catalog-title" id="browse">Browse the pictures <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="hero-pixel"></div></div>
+      </div>
+      <div class="shelf-heading">
+        <h2 id="catalog-title" tabindex="-1">The picture book</h2>
+        <p id="catalog-status" role="status">Loading pictures…</p>
+      </div>
+      <noscript><p>Turn on JavaScript to open and play the pictures.</p></noscript>
+      <ul id="picture-list" class="cards" aria-label="Pictures in the almanac"></ul>
+    </section>
+
+    <section id="play" aria-labelledby="picture-title" hidden>
+      <nav class="page-nav" aria-label="Almanac pages">
+        <a href="#">← All pictures</a>
+        <a id="next" href="#">Next picture →</a>
+      </nav>
+      <div class="page-body">
+        <div class="page-copy">
+          <p class="kicker" id="picture-id"></p>
+          <h1 id="picture-title" tabindex="-1"></h1>
+          <p class="byline" id="picture-author"></p>
+          <p class="page-stats" id="picture-stats"></p>
+          <details class="instructions">
+            <summary>How to play</summary>
+            <p>Numbers give the lengths of filled runs in order. Leave at least one empty square between runs. Match every row and column to reveal the picture.</p>
+            <p>Tap to apply the selected mark. On a large board, scroll inside the grid to reach more squares. With the keyboard, Tab into the grid and use the arrow keys to move. Enter or Space applies your mark. Use F to fill, X to cross out, and Backspace to erase.</p>
+          </details>
+          <section id="reveal" aria-labelledby="solved-title" hidden>
+            <h2 id="solved-title">Picture solved</h2>
+            <p id="note"></p>
+            <details>
+              <summary>Describe the revealed grid</summary>
+              <p id="revealText"></p>
+            </details>
+          </section>
+        </div>
+        <div class="game">
+          <div id="controls" class="toolbar">
+            <div class="mark-controls" role="group" aria-label="Mark type">
+              <button type="button" data-mode="1" aria-pressed="true">Fill</button>
+              <button type="button" data-mode="2" aria-pressed="false">Cross out</button>
+              <button type="button" data-mode="0" aria-pressed="false">Erase</button>
+            </div>
+            <div class="edit-controls" role="group" aria-label="Board actions">
+              <button type="button" id="undo" aria-disabled="true">Undo</button>
+              <button type="button" id="reset" aria-disabled="true">Clear</button>
+            </div>
+          </div>
+          <p id="grid-description" class="sr-only">A nonogram grid. Each square announces its row and column clues. Move with the arrow keys. Press F to fill, X to cross out, or Backspace to erase.</p>
+          <div class="board-view">
+            <table id="table" aria-label="Nonogram board" aria-describedby="grid-description"></table>
+          </div>
+          <p id="status" class="board-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell"><div class="footer-inner">Nonogram Almanac <span><a href="./LICENSE-PICTURES">Pictures CC BY 4.0</a> · <a href="./LICENSE">Code Apache 2.0</a></span></div></footer>
+</body>
+</html>
