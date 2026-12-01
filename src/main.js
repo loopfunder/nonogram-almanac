@@ -395,7 +395,7 @@ async function mount() {
   artToggle.onclick = () => {
     showArt = !showArt;
     artToggle.setAttribute('aria-pressed', String(showArt));
-    route();
+    renderCards();
   };
   const slotFilter = get('slot-filter');
   const renderSlots = () => {
@@ -407,13 +407,9 @@ async function mount() {
   slotFilter.onchange = renderSlots;
   renderSlots();
   get('loading').hidden = true;
-  if (pictures.length) {
-    const first = pictures.find(picture => picture.tier === 'showcase') ?? pictures[0];
-    const featured = get('featured');
-    featured.href = `#${first.id}`;
-    featured.textContent = `Play ${first.title} →`;
-    featured.hidden = false;
-  } else {
+  const first = pictures.find(picture => picture.size === 10) ?? pictures[0];
+  if (first) get('featured').href = `#${first.id}`;
+  else {
     get('empty').hidden = false;
     get('empty-title').textContent = fallback ? 'The collection couldn’t be loaded' : 'The first plate belongs here';
     get('empty-detail').textContent = fallback ? 'Check your connection and open the book again.' : 'No puzzles have been added yet. The first checked picture will appear here.';
@@ -422,21 +418,24 @@ async function mount() {
   get('catalog-status').textContent = pictures.length
     ? `${pictures.length} ${pictures.length === 1 ? 'picture' : 'pictures'}${fallback ? ' in the starter edition' : ''}`
     : (fallback ? 'Collection unavailable' : '0 pictures');
-  let previousId = null;
+  let previousId;
+
+  function renderCards() {
+    list.replaceChildren(...pictures.map(entry => displayCard(entry, states.get(entry.id)?.solved
+      || completed[entry.id] === entry.rows.join('/'), showArt)));
+  }
 
   function route() {
-    const picture = pictures.find(({ id }) => window.location.hash === `#${id}`);
-    book.hidden = Boolean(picture);
+    const linked = pictures.find(({ id }) => window.location.hash === `#${id}`);
+    const picture = linked ?? first;
+    book.hidden = Boolean(linked);
     play.hidden = !picture;
-    document.title = picture ? `${picture.title} · Nonogram Almanac` : 'Nonogram Almanac';
-    if (!picture) {
-      list.replaceChildren(...pictures.map((entry) => displayCard(entry, states.get(entry.id)?.solved
-        || completed[entry.id] === entry.rows.join('/'), showArt)));
-      if (previousId) (list.querySelector(`[href="#${previousId}"]`) ?? get('catalog-title')).focus();
-      previousId = null;
-      return;
-    }
-    previousId = picture.id;
+    document.title = linked ? `${linked.title} · Nonogram Almanac` : 'Nonogram Almanac';
+    if (!linked) renderCards();
+    if (!picture) return;
+    get('featured').hidden = Boolean(linked);
+    get('plate-label').textContent = linked ? 'Puzzle plate' : 'Featured puzzle';
+    get('dimensions').textContent = `${picture.size} × ${picture.size}`;
     title.textContent = picture.title;
     get('picture-id').textContent = picture.id.toUpperCase();
     get('picture-author').textContent = byline(picture);
@@ -456,9 +455,16 @@ async function mount() {
       marks: restored ? Uint8Array.from(picture.rows.join(''), (pixel) => pixel === '#' ? 1 : 0) : new Uint8Array(picture.size ** 2),
       history: [], active: 0, solved: restored,
     });
-    mountPlayer(picture, states.get(picture.id), nodes, () => writeProgress(picture));
+    mountPlayer(picture, states.get(picture.id), nodes, () => {
+      writeProgress(picture);
+      renderCards();
+    });
     if (states.get(picture.id).solved) nodes.status.textContent = 'Solved. Your picture is revealed.';
-    title.focus();
+    if (linked) title.focus();
+    else if (previousId && ['', '#catalog-title'].includes(window.location.hash)) {
+      (list.querySelector(`[href="#${previousId}"]`) ?? get('catalog-title')).focus();
+    } else if (window.location.hash === '#catalog-title') get('catalog-title').focus();
+    previousId = linked?.id;
   }
 
   window.addEventListener('hashchange', route);
