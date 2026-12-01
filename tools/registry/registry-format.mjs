@@ -1,13 +1,14 @@
 #!/usr/bin/env node
+import { makeThumbs } from '../make-thumbs.mjs';
 import { credit, addedCredit } from './history.mjs';
 import { loadProject } from '../desk-check/lib/common.mjs';
 // Publish an index from accepted picture files. Attribution comes from the
 // newest adding commit in topological order, including remove/re-add cases.
 // Only the desk App's commits may supply a Builder: ~name attribution.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPicture, IDS, loadSpec, pictureReference, readPictureText } from '../desk-check/nonogram.mjs';
+import { checkPicture, isArchived, readLegacy, IDS, loadSpec, pictureReference, readPictureText } from '../desk-check/nonogram.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export { handleFrom, parseLog } from './history.mjs';
@@ -19,15 +20,15 @@ export function buildPicturesIndex(entries) {
   const pictures = [];
   const skipped = [];
   const existing = [];
-  for (const { file, text, spec, seedPreview, ...credit } of [...entries].sort((a, b) => a.file.localeCompare(b.file))) {
+  for (const { file, text, spec, seedPreview, archived = false, ...credit } of [...entries].sort((a, b) => a.file.localeCompare(b.file))) {
     const id = file.replace(/\.json$/, '');
-    const result = checkPicture(text, { expectedId: id, spec, existing });
+    const result = checkPicture(text, { expectedId: id, spec, existing, archived });
     if (!result.ok) {
       skipped.push({ file, reason: result.errors[0] });
       continue;
     }
     const picture = JSON.parse(text);
-    existing.push(pictureReference(file, picture.rows));
+    existing.push(pictureReference(file, picture.rows, archived ? 5 : spec.quality.distance));
     const { size, filled, line_logic } = result.stats;
     pictures.push({
       ...picture, author: authorFrom(credit) ?? (seedPreview ? 'Loopfunder' : 'unknown'),
@@ -41,17 +42,32 @@ export function addedBy(file, cwd = ROOT) {
   return addedCredit("pictures/" + file, cwd);
 }
 
+// Only a checked picture fills a commission. A removed founding plate stays reserved.
+export function illustrateIndex(index, items, reserved) {
+  const byId = new Map(items.map(item => [item.item_id, item]));
+  const filled = new Set(index.pictures.map(picture => picture.id));
+  return {
+    ...index,
+    pictures: index.pictures.map(picture => ({
+      ...picture, tier: byId.get(picture.id).detail.tier, preview: `thumbs/${picture.id}.svg`,
+    })),
+    openSlots: items.filter(item => !filled.has(item.item_id) && !reserved.includes(item.item_id)),
+  };
+}
+
 export function main() {
   const dir = join(ROOT, 'pictures');
   const specs = join(ROOT, 'desk/items');
+  const legacy = readLegacy(specs);
   const entries = [];
   const hasHistory = existsSync(join(ROOT, '.git'));
   for (const [index, id] of IDS.entries()) {
     const file = `${id}.json`;
     const path = join(dir, file);
     if (!existsSync(path)) continue;
+    const text = readPictureText(path);
     entries.push({
-      file, text: readPictureText(path), spec: loadSpec(specs, id), seedPreview: !hasHistory && index < 3, ...addedBy(file),
+      file, text, archived: isArchived(legacy, id, text), spec: loadSpec(specs, id), seedPreview: !hasHistory && index < 3, ...(hasHistory ? addedBy(file) : {}),
     });
   }
   const { index, skipped } = buildPicturesIndex(entries);
@@ -60,7 +76,11 @@ export function main() {
     process.exitCode = 1;
     return;
   }
-  const next = `${JSON.stringify(index, null, 2)}\n`;
+  const items = IDS.map(id => JSON.parse(readFileSync(join(specs, id + '.json'), 'utf8')));
+  const { seedIds } = JSON.parse(readFileSync(join(ROOT, 'desk/kit.json'), 'utf8'));
+  const illustrated = illustrateIndex(index, items, seedIds);
+  makeThumbs({ check: process.argv.includes('--check') });
+  const next = `${JSON.stringify(illustrated, null, 2)}\n`;
   const target = join(dir, 'index.json');
   const prev = existsSync(target) ? readFileSync(target, 'utf8') : '';
   if (process.argv.includes('--check')) {

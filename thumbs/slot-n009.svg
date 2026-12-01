@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
+<title>Study for Oarlocks · plate 009</title>
+<defs><pattern id="grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 12V0H12" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
+<rect width="160" height="152" fill="#f8f4e8"/>
+<g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
+<g transform="scale(3.75)"><path d="M2 2l5 1 6 7-2 2 17 16-2 2L9 14l-2 1-5-7z M28 1l3 2-3 7-4 4-2-1-5 5-2-2 5-6-1-2z M12 18l2 2L4 31l-3-2z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<path d="M8 132h144" stroke="#bfbcae"/>
+<g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 009</text><text text-anchor="end" x="152" y="145">STARTER · 10×10</text></g>
+</svg>

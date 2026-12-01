@@ -17,6 +17,10 @@ Open `http://localhost:8080/`. In the player, select **Fill**, **Cross out**, or
 
 ## Add a picture
 
+**Your name beside a hidden picture puzzle**
+
+Pick a starter, standard or showcase folio. The illustrated brief gives its grid, drawing requirements and estimated effort. [Quality guide and worked plates](docs/QUALITY.md)
+
 1. Open the project on the Help Build desk and pick an open picture slot.
 2. Read the slot's file under `desk/items/` and follow the format guide. Save the picture at its exact `slot_path`. [Picture format](docs/FORMAT.md)
 3. Run `npm run check -- pictures/n004.json`, using your assigned file name. Look for `ACCEPTED:`.

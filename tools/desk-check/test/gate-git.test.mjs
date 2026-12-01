@@ -33,13 +33,13 @@ const BASE_PICTURE = {
 const GOOD_PICTURE = {
   id: 'n002',
   title: 'Test picture',
-  rows: Array.from({ length: 10 }, (_, index) => '#'.repeat(10 - index).padEnd(10, '.')),
+  rows: JSON.parse(readFileSync(new URL('../../../pictures/n001.json', import.meta.url))).rows,
 };
 
 const N002_ITEM = {
   item_id: 'n002',
   slot_path: 'pictures/n002.json',
-  spec: { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true },
+  spec: { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true, quality: { patterns: 5, splitLines: 6, clueKinds: 8, distance: 10 } },
 };
 
 function makeRepo(prChange, proj = project) {
@@ -95,6 +95,7 @@ function runRest({ root, scratch }, gateStatus, { existing, specs } = {}) {
   for (const [name, text] of Object.entries(specs ?? { 'n002.json': JSON.stringify(N002_ITEM) })) {
     writeFileSync(join(baseSpecs, name), text);
   }
+  writeFileSync(join(baseSpecs, 'n001.json'), JSON.stringify({ ...N002_ITEM, item_id: 'n001', slot_path: 'pictures/n001.json' }));
   const picture =
     gateStatus === 0
       ? spawnSync(process.execPath, [NONOGRAM, '--gate', join(scratch, 'gate.json'), '--existing', basePictures, '--specs', baseSpecs, '--out', scratch], opts)
@@ -283,7 +284,7 @@ test('real git: an ordinary added picture passes end to end (gate, picture check
       assert.equal(JSON.parse(readFileSync(join(ctx.scratch, 'gate.json'), 'utf8')).kind, 'add');
       const rest = runRest(ctx, r.status);
       assert.equal(rest.picture.status, 0, rest.picture.stdout + rest.picture.stderr);
-      assert.match(rest.picture.stdout, /^ACCEPTED: n002 \(10 x 10, 55 filled, line logic\)$/m);
+      assert.match(rest.picture.stdout, /^ACCEPTED: n002 \(10 x 10, 45 filled, line logic\)$/m);
       assert.equal(rest.final.status, 0, rest.final.stdout + rest.final.stderr);
       assert.match(rest.final.stdout, /^ACCEPTED: n002$/m);
       // and the title rule still applies

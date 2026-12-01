@@ -21,7 +21,7 @@ test('generated item files match the thirty open slots and three seed slots', ()
     const entry = items[index];
     const level = index < 3 ? index : Math.floor((index - 3) / 10);
     assert.deepEqual(Object.keys(entry).sort(),
-      ['acceptance', 'brief', 'check_kind', 'depends_on', 'item_id', 'points', 'slot_path', 'spec', 'title']);
+      ['acceptance', 'brief', 'check_kind', 'depends_on', 'detail', 'item_id', 'points', 'slot_path', 'spec', 'title']);
     assert.match(entry.item_id, ITEM_ID_RE);
     assert.equal(entry.item_id, id);
     assert.ok(entry.title.length > 0 && entry.title.length <= 120);
@@ -30,10 +30,27 @@ test('generated item files match the thirty open slots and three seed slots', ()
     assert.equal(entry.slot_path, `pictures/${id}.json`);
     assert.equal(isSafePath(entry.slot_path), null);
     assert.equal(matchSlot(project, entry.slot_path)?.itemId, id);
-    assert.equal(entry.points, (level + 1) * 10);
+    assert.equal(entry.points, [1, 3, 6][level]);
     assert.equal(entry.check_kind, 'auto');
     assert.deepEqual(entry.depends_on, []);
-    assert.deepEqual(entry.spec, { size: 10 + level * 5, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true });
+    const { quality, ...geometry } = entry.spec;
+    assert.deepEqual(geometry, { size: 10 + level * 5, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true });
+    assert.deepEqual(quality, {
+      patterns: [5, 6, 9][level], splitLines: index === 0 ? 6 : [7, 10, 16][level],
+      clueKinds: [8, 12, 16][level], distance: [10, 13, 16][level],
+    });
+    const detail = entry.detail;
+    assert.deepEqual(Object.keys(detail).sort(), ['effort', 'needs', 'preview', 'summary', 'tier']);
+    assert.deepEqual(Object.keys(detail.effort).sort(), ['minutes', 'model', 'why']);
+    assert.equal(detail.tier, ['starter', 'standard', 'showcase'][level]);
+    assert.equal(detail.effort.model, ['light', 'standard', 'heavy'][level]);
+    assert.ok(Number.isInteger(detail.effort.minutes) && detail.effort.minutes >= 1 && detail.effort.minutes <= 600);
+    assert.ok(detail.effort.why.length > 0 && detail.effort.why.length <= 200);
+    assert.ok(detail.summary.length >= 20 && detail.summary.length <= 600);
+    assert.ok(detail.needs.length >= 1 && detail.needs.length <= 8);
+    assert.ok(detail.needs.every(line => line.length > 0 && line.length <= 120 && !line.includes('\n')));
+    assert.equal(detail.preview, `thumbs/slot-${id}.svg`);
+    assert.equal(new Set(items.map(item => item.detail.summary)).size, items.length);
     assert.ok(entry.brief.includes(`node tools/desk-check/local.mjs ${entry.slot_path}`));
     assert.ok(entry.acceptance.includes('ACCEPTED'));
   }

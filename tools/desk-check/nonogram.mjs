@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks picture data. CI passes only trusted base directories and the gate's
 // scratch record. Direct use defaults to this checkout's specs and pictures.
+import { createHash } from 'node:crypto';
 import { constants, closeSync, fstatSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,19 +18,27 @@ const FIELDS = new Set(['id', 'title', 'note', 'rows']);
 const PLAIN = /^[\p{L}\p{M}\p{N} .,!?&+()'’“”"–—-]+$/u;
 const INVISIBLE = /\p{Default_Ignorable_Code_Point}/u;
 const DOTTED = /[\p{L}\p{N}]\p{M}*\.[\p{L}\p{N}]/u;
-const SPEC_FIELDS = ['size', 'min_filled_pct', 'max_filled_pct', 'no_empty_lines'];
+const SPEC_FIELDS = ['size', 'min_filled_pct', 'max_filled_pct', 'no_empty_lines', 'quality'];
 const MIN_DIFFERING_PERCENT = 5;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 export function validateSpec(spec) {
   if (!object(spec) || Object.keys(spec).length !== SPEC_FIELDS.length
-    || !SPEC_FIELDS.every((key) => Object.hasOwn(spec, key))) return 'item spec must set size, min_filled_pct, max_filled_pct and no_empty_lines';
+    || !SPEC_FIELDS.every((key) => Object.hasOwn(spec, key))) return 'item spec must set size, min_filled_pct, max_filled_pct, no_empty_lines and quality';
   const { size, min_filled_pct: min, max_filled_pct: max, no_empty_lines: noEmpty } = spec;
   if (![10, 15, 20].includes(size)) return 'item spec size must be 10, 15 or 20';
   if (!Number.isInteger(min) || !Number.isInteger(max) || min < 30 || max > 70 || min > max) {
     return 'item spec needs ordered integer ink limits within 30 to 70 percent';
   }
   if (noEmpty !== true) return 'item spec no_empty_lines must be true';
+  const bounds = { patterns: [1, size], splitLines: [0, 2 * size], clueKinds: [1, 2 * size], distance: [5, 50] };
+  const q = spec.quality;
+  if (!object(q) || Object.keys(q).length !== 4) return 'item spec needs four quality limits';
+  for (const [name, [low, high]] of Object.entries(bounds)) {
+    if (!Number.isInteger(q[name]) || q[name] < low || q[name] > high) {
+      return `quality.${name} must be an integer from ${low} to ${high}`;
+    }
+  }
   return null;
 }
 
@@ -178,8 +187,15 @@ export function canonicalKey(rows) {
   return [...bitmapForms(nativePixels(rows))].sort()[0];
 }
 
-export function pictureReference(name, rows) {
-  return { name, key: canonicalKey(rows), rows };
+// Sixty is the least common multiple of all supported sides. Equal-area
+// sampling on this lattice is exact even for comparisons between 15 and 20.
+function normalizedBitmap(rows) {
+  const scale = 60 / rows.length;
+  return rows.map(row => [...row].map(cell => cell.repeat(scale)).join('').repeat(scale)).join('');
+}
+
+export function pictureReference(name, rows, distance = 5) {
+  return { name, key: canonicalKey(rows), rows, distance, normalized: normalizedBitmap(rows) };
 }
 
 function minimumCellDistance(forms, bitmap) {
@@ -195,7 +211,20 @@ function minimumCellDistance(forms, bitmap) {
   return minimum;
 }
 
-export function loadExistingKeys(dir, skipPath) {
+const formatRows = Array.from({ length: 10 }, (_, r) => '#'.repeat(10 - r).padEnd(10, '.'));
+const workedExample = pictureReference('Sand steps in docs/FORMAT.md', formatRows);
+
+export function readLegacy(specs) {
+  const file = join(specs, '..', 'legacy.json');
+  if (!statSync(file, { throwIfNoEntry: false })) return {};
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
+export function isArchived(legacy, id, text) {
+  return Object.hasOwn(legacy, id) && legacy[id] === createHash('sha256').update(text).digest('hex');
+}
+
+export function loadExistingKeys(dir, skipPath, specs, legacy = {}) {
   if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
     throw new Error('could not read the folder of base pictures');
   }
@@ -210,7 +239,8 @@ export function loadExistingKeys(dir, skipPath) {
       const size = JSON.parse(text)?.rows?.length;
       if (![10, 15, 20].includes(size)) throw new Error('invalid size');
       const { picture } = parsePicture(text, id, size);
-      keys.push(pictureReference(name, picture.rows));
+      const distance = specs && !isArchived(legacy, id, text) ? loadSpec(specs, id).quality.distance : 5;
+      keys.push(pictureReference(name, picture.rows, distance));
     } catch (error) {
       if (error.code !== 'ENOENT') throw new Error(`could not verify base picture ${name}; ask the maintainer to inspect it`);
     }
@@ -218,7 +248,7 @@ export function loadExistingKeys(dir, skipPath) {
   return keys;
 }
 
-export function checkPicture(text, { expectedId, spec, existing = [], maxLineChecks = MAX_LINE_CHECKS }) {
+export function checkPicture(text, { expectedId, spec, existing = [], archived = false, maxLineChecks = MAX_LINE_CHECKS }) {
   const rejected = (reason) => ({ ok: false, errors: [reason], stats: null });
   const specError = validateSpec(spec);
   if (specError) return rejected(specError);
@@ -235,7 +265,10 @@ export function checkPicture(text, { expectedId, spec, existing = [], maxLineChe
   const { rows } = picture;
   const key = canonicalKey(rows);
   const copy = existing.find((entry) => entry.key === key);
-  if (copy) return rejected(`copy of pictures/${copy.name} under a turn, mirror, color inversion or exact pixel scaling; draw a different picture`);
+  if (copy) {
+    const limit = archived ? MIN_DIFFERING_PERCENT : Math.max(spec.quality.distance, copy.distance);
+    return rejected(`copy of pictures/${copy.name} under a turn, mirror, color inversion or exact pixel scaling; 0 percent differs, need at least ${limit} percent`);
+  }
 
   const sameSize = existing.filter((entry) => entry.rows?.length === size);
   if (sameSize.length) {
@@ -244,7 +277,9 @@ export function checkPicture(text, { expectedId, spec, existing = [], maxLineChe
     for (const entry of sameSize) {
       const differences = minimumCellDistance(forms, entry.rows.join('/'));
       if (differences * 100 < MIN_DIFFERING_PERCENT * cells) {
-        return rejected(`too close to pictures/${entry.name}: ${differences} of ${cells} cells differ after the best turn, mirror or color inversion; draw a picture with at least ${MIN_DIFFERING_PERCENT} percent differing cells`);
+        const limit = archived ? MIN_DIFFERING_PERCENT : Math.max(spec.quality.distance, entry.distance);
+        const needed = Math.ceil(cells * limit / 100);
+        return rejected(`too close to pictures/${entry.name}: ${differences} of ${cells} cells differ after the best turn, mirror or color inversion; need ${limit} percent (${needed - differences} more cells)`);
       }
     }
   }
@@ -256,7 +291,30 @@ export function checkPicture(text, { expectedId, spec, existing = [], maxLineChe
     return rejected(`grid is too simple: found ${distinctRows} distinct row patterns and ${distinctColumns} distinct column patterns; use at least ${minimumPatterns} of each`);
   }
 
-  const proof = countSolutions(deriveClues(rows), { maxLineChecks });
+  const clues = deriveClues(rows);
+  if (!archived) {
+    const peers = [...existing, workedExample];
+    const forms = [...bitmapForms(rows)].map(form => normalizedBitmap(form.split('/')));
+    for (const peer of peers) {
+      const limit = Math.max(spec.quality.distance, peer.distance);
+      const differences = minimumCellDistance(forms, peer.normalized);
+      const minimum = Math.ceil(3600 * limit / 100);
+      if (differences < minimum) {
+        return rejected(`too close to ${peer.name}: ${differences} of 3600 normalized squares differ; need ${limit} percent (${minimum - differences} more squares)`);
+      }
+    }
+    const lines = [...clues.rows, ...clues.columns];
+    const measures = [
+      [distinctRows, spec.quality.patterns, 'distinct row patterns'],
+      [distinctColumns, spec.quality.patterns, 'distinct column patterns'],
+      [lines.filter(line => line.length > 1).length, spec.quality.splitLines, 'lines with separated runs'],
+      [new Set(lines.map(line => line.join(','))).size, spec.quality.clueKinds, 'different ordered clues'],
+    ];
+    for (const [value, minimum, label] of measures) {
+      if (value < minimum) return rejected(`${value} ${label}; this slot needs at least ${minimum} (add ${minimum - value})`);
+    }
+  }
+  const proof = countSolutions(clues, { maxLineChecks });
   if (proof.solutions === null) return rejected(`too large to verify within ${proof.lineChecks} line checks; try simplifying intersecting runs`);
   if (proof.solutions === 2) return rejected('the clues have more than one solution; change some pixels to break the ambiguity');
   if (proof.solutions !== 1) return rejected('could not verify the source bitmap against its clues; ask the maintainer to inspect this result');
@@ -269,11 +327,14 @@ function verdict(id, result) {
   return { stage: 'nonogram', accepted: ok, item_id: id, reason: errors[0], summary: details, stats };
 }
 
-export function checkFile({ file, itemId, specs, existing, skipPath }) {
-  return verdict(itemId, checkPicture(readPictureText(file), {
+export function checkFile({ file, itemId, specs, existing, skipPath, published = false }) {
+  const text = readPictureText(file);
+  const legacy = readLegacy(specs);
+  return verdict(itemId, checkPicture(text, {
+    archived: published && isArchived(legacy, itemId, text),
     expectedId: itemId,
     spec: loadSpec(specs, itemId),
-    existing: loadExistingKeys(existing, skipPath),
+    existing: loadExistingKeys(existing, skipPath, specs, legacy),
   }));
 }
 

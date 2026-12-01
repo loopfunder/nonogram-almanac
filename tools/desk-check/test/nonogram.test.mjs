@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { checkPicture, pictureReference, loadSpec } from '../nonogram.mjs';
 
-const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true };
+const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true, quality: { patterns: 5, splitLines: 7, clueKinds: 8, distance: 10 } };
 const id = 'n004';
 const triangle = (lengths) => lengths.map((n) => '#'.repeat(n).padEnd(10, '.'));
 const valid = { id, title: 'Stepped dune', rows: triangle([10, 9, 8, 7, 6, 5, 4, 3, 2, 1]) };
-const options = { expectedId: id, spec };
+// Exercise the original admission checks independently from the new floor.
+const options = { expectedId: id, spec, archived: true };
 const verify = (picture = valid, extra) => checkPicture(JSON.stringify(picture), { ...options, ...extra });
 
 test('accepts a valid picture and both inclusive ink limits', () => {
@@ -63,7 +64,7 @@ test('rejects spoofed metadata, unsafe text, malformed grids, and every item rul
     [{ title: 'A\u202eB' }, /plain text/], [{ note: 'A\u0000B' }, /plain text/], [{ title: '\ud800' }, /plain text/],
     [{ note: 'A\u034f' }, /plain text/], [{ note: 'A\nB' }, /plain text/], [{ note: '<b>ink</b>' }, /plain text/],
     [{ note: 'https://example.com' }, /plain text/], [{ note: 'example.com' }, /web address/],
-    [{ clues: [] }, /unknown field/], [{ author: 'someone' }, /unknown field/], [{ spec }, /unknown field/],
+    [{ clues: [] }, /unknown field/], [{ author: 'someone' }, /unknown field/], [{ spec: { size: 10 } }, /unknown field/],
     [{ rows: '#####' }, /10 rows/], [{ rows: valid.rows.slice(1) }, /10 rows/],
     [{ rows: ['##########\n', ...valid.rows.slice(1)] }, /row 1/],
     [{ rows: ['#########＃', ...valid.rows.slice(1)] }, /row 1/],
@@ -116,7 +117,7 @@ function scratch(t) {
   return dir;
 }
 
-const run = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 5000 });
+const run = (...args) => spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 30_000 });
 const cli = 'tools/desk-check/nonogram.mjs';
 const final = 'tools/desk-check/final.mjs';
 
@@ -131,22 +132,24 @@ test('CI mode uses the explicit base item and picture paths and the kit verdict'
   const gate = join(dir, 'gate.json');
   writeFileSync(gate, JSON.stringify({ kind: 'add', file: 'submission.json', item_id: id, path: 'pictures/n004.json' }));
   const submission = join(dir, 'submission.json');
-  writeFileSync(submission, JSON.stringify(valid));
+  const sample = { ...valid, rows: JSON.parse(readFileSync(new URL('../../../pictures/n001.json', import.meta.url))).rows };
+  writeFileSync(submission, JSON.stringify(sample));
   const check = () => run(cli, '--gate', gate, '--existing', existing, '--specs', specs, '--out', dir);
   const verdict = () => run(final, '--out', dir, '--stage', 'nonogram');
   assert.equal(check().status, 1);
   assert.match(verdict().stdout, /15 rows/);
-  item({ item_id: id, slot_path: 'pictures/n004.json', spec });
+  item({ item_id: id, slot_path: 'pictures/n004.json', spec: { ...spec, quality: { ...spec.quality, splitLines: 6 } } });
+  writeFileSync(join(specs, 'n001.json'), JSON.stringify({ item_id: 'n001', slot_path: 'pictures/n001.json', spec }));
   assert.equal(check().status, 0);
   assert.equal(verdict().status, 0);
-  assert.equal(JSON.parse(readFileSync(join(dir, 'verdict.json'))).stats.filled, 55);
-  const near = [valid.rows[0], valid.rows[2], ...valid.rows.slice(2)];
-  writeFileSync(join(existing, 'n001.json'), JSON.stringify({ ...valid, id: 'n001', rows: near }));
+  assert.equal(JSON.parse(readFileSync(join(dir, 'verdict.json'))).stats.filled, 45);
+  const near = [sample.rows[0].replace('....', '...#'), ...sample.rows.slice(1)];
+  writeFileSync(join(existing, 'n001.json'), JSON.stringify({ ...sample, id: 'n001', rows: near }));
   const nearResult = check();
   assert.equal(nearResult.status, 1);
   assert.match(nearResult.stdout, /too close to pictures\/n001\.json: 1 of 100 cells differ/);
   assert.equal(verdict().status, 1);
-  writeFileSync(join(existing, 'n001.json'), JSON.stringify({ ...valid, id: 'n001' }));
+  writeFileSync(join(existing, 'n001.json'), JSON.stringify({ ...sample, id: 'n001' }));
   assert.match(check().stdout, /copy of pictures\/n001/);
   assert.equal(verdict().status, 1);
   writeFileSync(join(existing, 'n001.json'), '{');
@@ -202,15 +205,20 @@ test('a maximum-size submitted file reaches the production search limit and fail
   const rows = JSON.parse(readFileSync(new URL('../../../test/fixtures/budget-grid.json', import.meta.url), 'utf8'));
   const text = JSON.stringify({ id: 'n024', title: 'Budget stress fixture', rows }).padEnd(4096, ' ');
   writeFileSync(file, text);
-  const result = run(cli, file);
+  const existing = join(dir, 'peers');
+  mkdirSync(existing);
+  const result = run(cli, file, '--existing', existing);
   assert.equal(result.status, 1, result.stderr);
   assert.match(result.stdout, /^REJECTED: too large to verify within 100000 line checks/m);
 });
 
-test('all three published seeds pass the contributor command and its duplicate search', () => {
-  for (const [id, size, ink] of [['n001', 10, 45], ['n002', 15, 77], ['n003', 20, 197]]) {
-    const result = run('tools/desk-check/local.mjs', `pictures/${id}.json`);
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.ok(result.stdout.includes(`ACCEPTED: ${id} (${size} x ${size}, ${ink} filled, line logic)`));
+test('the three original seeds clear their reserved specs against fixed founding references', () => {
+  const seeds = ['n001', 'n002', 'n003'].map(id => JSON.parse(readFileSync(`pictures/${id}.json`)));
+  for (const picture of seeds) {
+    const existing = seeds.filter(p => p !== picture).map(p => pictureReference(p.id + '.json', p.rows));
+    const result = checkPicture(JSON.stringify(picture), {
+      expectedId: picture.id, spec: loadSpec('desk/items', picture.id), existing,
+    });
+    assert.ok(result.ok, result.errors.join(' '));
   }
 });

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
+<title>Study for Tilted desk lamp · plate 017</title>
+<defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
+<rect width="160" height="152" fill="#f8f4e8"/>
+<g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
+<g transform="scale(3.75)"><path d="M21 2l7 5-3 3 5 6-4 4-10-9 3-4-7 4 4 11-2 5h8v3H4v-3h7l2-5-5-12z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<path d="M8 132h144" stroke="#bfbcae"/>
+<g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 017</text><text text-anchor="end" x="152" y="145">STANDARD · 15×15</text></g>
+</svg>

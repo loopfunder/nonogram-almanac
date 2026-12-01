@@ -2,10 +2,10 @@
 import { join } from 'node:path';
 import { checkFile } from './nonogram.mjs';
 
-export function runTemplateCheck({ file, itemId, root }) {
+export function runTemplateCheck({ file, itemId, root, published = false }) {
   try {
     return checkFile({
-      file, itemId, specs: join(root, 'desk/items'), existing: join(root, 'pictures'), skipPath: file,
+      file, itemId, published, specs: join(root, 'desk/items'), existing: join(root, 'pictures'), skipPath: file,
     });
   } catch (error) {
     return {

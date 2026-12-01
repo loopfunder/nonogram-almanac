@@ -4,29 +4,42 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IDS } from './nonogram.mjs';
 
+import { studies } from './plate-studies.mjs';
+
 const itemsDir = new URL('../../desk/items/', import.meta.url);
 const tiers = [
-  { title: 'A warm-up', size: 10, points: 10 },
-  { title: 'A full-page picture', size: 15, points: 20 },
-  { title: 'A large-format picture', size: 20, points: 30 },
+  { tier: 'starter', size: 10, points: 1, minutes: 8, model: 'light', patterns: 5, splitLines: 7, clueKinds: 8, distance: 10,
+    why: 'A hundred cells leave room for a silhouette and a few gaps. Allow time to adjust a run after checking uniqueness.' },
+  { tier: 'standard', size: 15, points: 3, minutes: 20, model: 'standard', patterns: 6, splitLines: 10, clueKinds: 12, distance: 13,
+    why: 'Fitting multiple parts into 225 cells takes a second drawing pass, especially where gaps share the same clues.' },
+  { tier: 'showcase', size: 20, points: 6, minutes: 40, model: 'heavy', patterns: 9, splitLines: 16, clueKinds: 16, distance: 16,
+    why: 'Compose a 400-cell scene, check how intersecting details constrain one another and revise ambiguous regions.' },
 ];
 
 export function buildAllItems() {
   return IDS.map((id, index) => {
-    const { title, size, points } = tiers[index < 3 ? index : Math.floor((index - 3) / 10)];
+    const { tier, size, points, minutes, model, why, ...quality } = tiers[index < 3 ? index : Math.floor((index - 3) / 10)];
+    // The founding boat has six split lines. This reserved teaching plate is closed to additions.
+    if (id === 'n001') quality.splitLines = 6;
+    const [title, summary] = studies[id];
     const slot = `pictures/${id}.json`;
     const command = `node tools/desk-check/local.mjs ${slot}`;
-    const spec = { size, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true };
+    const spec = { size, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true, quality };
+    const needs = [
+      `Draw a ${size} × ${size} grid with 30–70% ink and at least one filled cell in every row and column.`,
+      `Draw at least ${quality.patterns} distinct row patterns and ${quality.patterns} distinct column patterns.`,
+      `Give at least ${quality.splitLines} lines two or more separate ink runs, counting rows and columns together.`,
+      `Use at least ${quality.clueKinds} different ordered clue lists across both axes.`,
+      `Differ by at least ${quality.distance}% of the image area from each reference after resizing, turns, mirrors and inversion.`,
+      'Give the clues exactly one solution within 100,000 solver line checks.',
+    ];
+    const detail = { summary, tier, effort: { minutes, model, why }, preview: `thumbs/slot-${id}.svg`, needs };
     const brief = [
-      `Draw an original ${size}-by-${size} picture for the Nonogram Almanac. Save one file at ${slot} and title your pull request ${id}.`,
-      'Read docs/FORMAT.md. Create a JSON object with id, title, rows and an optional note. Use # for ink and . for paper. Fill 30 to 70 percent of the cells and put ink in every row and column.',
-      size === 10
-        ? 'For a quick start, draw a skyline with a continuous baseline and a tallest point on the top row. Simpler outlines make it easier to get unambiguous clues.'
-        : 'Start with a recognizable silhouette. If the clues are ambiguous, join or extend runs near the places where the outline repeats.',
-      `Run ${command} before submitting.`,
+      summary, `Use the illustration as a composition study. Draw your own ${tier} plate. ${needs.join(' ')}`,
+      `Read docs/FORMAT.md and docs/QUALITY.md. Save one JSON file at ${slot} with id, title, rows and an optional note. Use # for ink and . for paper. Run ${command} and title the pull request ${id}.`,
     ].join('\n\n');
-    const acceptance = `One new UTF-8 JSON file of at most 4,096 bytes in the assigned slot. The grid fits the item spec, has exactly one solution from its row and column clues, and differs from every merged picture under turns, mirrors and ink inversion. The local check prints ACCEPTED.`;
-    return { item_id: id, title, brief, acceptance, slot_path: slot, check_kind: 'auto', points, depends_on: [], spec };
+    const acceptance = `One UTF-8 file of at most 4,096 bytes in the assigned ${tier} slot. ${needs.join(' ')} The local check prints ACCEPTED.`;
+    return { item_id: id, title, brief, acceptance, slot_path: slot, check_kind: 'auto', points, depends_on: [], spec, detail };
   });
 }
 

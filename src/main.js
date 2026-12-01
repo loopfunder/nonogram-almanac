@@ -36,7 +36,7 @@ export async function loadBook(fetcher = fetch) {
       }
       seen.add(picture.id);
     }
-    return { pictures: data.pictures, fallback: false };
+    return { pictures: data.pictures, openSlots: data.openSlots ?? [], fallback: false };
   } catch {
     const seeds = await Promise.allSettled(seedIds.map(async (id) => {
       const entry = await getJson(fetcher, `./pictures/${id}.json`);
@@ -63,20 +63,74 @@ function byline(picture) {
   return picture.author === 'unknown' ? 'Author unavailable' : `By ${picture.author.replace(/^~/, '')}`;
 }
 
-export function studyRows(rows) {
-  return rows.map((row, index) => [...row].map((pixel, column) =>
-    column + index < rows.length * .72 ? '.' : pixel).join(''));
+export function clueNote(rows) {
+  const clues = puzzleClues(rows);
+  let best;
+  for (const [axis, lines] of [['Row', clues.rows], ['Column', clues.columns]]) {
+    for (const [index, runs] of lines.entries()) {
+      const ink = runs.reduce((sum, length) => sum + length, 0);
+      if (!best || runs.length > best.runs.length || (runs.length === best.runs.length && ink > best.ink)) {
+        best = { axis, index, runs, ink };
+      }
+    }
+  }
+  const { axis, index, runs, ink } = best;
+  const plural = runs.length !== 1;
+  return `${axis} ${index + 1} has ${runs.length} run${plural ? 's' : ''} (${runs.join(', ')}). ${plural ? 'Together they occupy' : 'It occupies'} ${ink} of its ${rows.length} squares.`;
 }
 
-function thumbnail(picture, solved) {
-  const sample = element('div', 'thumbnail');
-  sample.setAttribute('aria-hidden', 'true');
-  const pixels = solved ? picture.rows : studyRows(picture.rows);
-  sample.style.setProperty('--size', picture.size);
-  for (const row of pixels) {
-    for (const pixel of row) sample.append(element('span', pixel === '#' ? 'ink' : ''));
+// A run can slide by at most the slack left after packing all runs and gaps.
+export function openingMove(rows) {
+  const clues = puzzleClues(rows);
+  let best;
+  for (const [axis, lines] of [['Row', clues.rows], ['Column', clues.columns]]) {
+    for (const [index, runs] of lines.entries()) {
+      const slack = rows.length - runs.reduce((a, b) => a + b, 0) - (runs.length - 1);
+      let start = 1;
+      for (const length of runs) {
+        const forced = length - slack;
+        if (forced > 0 && (!best || forced > best.forced)) {
+          best = { axis, index, from: start + slack, to: start + length - 1, length, forced };
+        }
+        start += length + 1;
+      }
+    }
   }
-  return sample;
+  if (!best) return 'No run overlaps itself in every starting position. Compare intersecting clues to narrow the possibilities.';
+  const { axis, index, from, to, length } = best;
+  const positions = from === to ? `square ${from}` : `squares ${from} through ${to}`;
+  return `${axis} ${index + 1} contains a run of ${length}. Even at its two extremes, that run covers ${positions}.`;
+}
+
+function plateImage(path, className) {
+  const image = element('img', className);
+  image.src = path;
+  image.alt = '';
+  image.loading = 'lazy';
+  image.width = 160;
+  image.height = 160;
+  return image;
+}
+
+export function slotCard(item) {
+  const { detail, item_id: id, spec, title } = item;
+  const card = element('li', 'slot-card');
+  const header = element('div', 'slot-header');
+  const heading = element('div');
+  heading.append(element('p', 'folio', `Plate ${id.slice(1)} · ${detail.tier}`), element('h3', '', title));
+  header.append(plateImage(detail.preview, 'slot-image'), heading);
+  const body = element('div', 'slot-body');
+  body.append(element('p', '', detail.summary),
+    element('p', 'card-stats', `${spec.size} × ${spec.size} · About ${detail.effort.minutes} min · ${detail.effort.model} model`));
+  const requirements = element('details');
+  const needs = element('ul');
+  needs.append(...detail.needs.map(line => element('li', '', line)));
+  requirements.append(element('summary', '', 'Drawing requirements'), needs, element('p', '', detail.effort.why));
+  const link = element('a', 'text-link', 'Add this piece with your own agent');
+  link.href = 'https://loopfunder.com/help-build/nonogram-almanac';
+  body.append(requirements, link);
+  card.append(header, body);
+  return card;
 }
 
 const progressKey = 'nonogram-almanac:solved';
@@ -123,17 +177,17 @@ function copyControl(picture) {
   return wrapper;
 }
 
-function displayCard(picture, solved) {
+export function displayCard(picture, solved, showArt) {
   const item = element('li', 'card');
   const link = element('a', 'card-link');
   link.href = `#${picture.id}`;
   const meta = element('div', 'card-meta');
   meta.append(element('span', 'folio', `Plate ${picture.id.slice(1)}`));
-  meta.append(element('span', 'card-state', solved ? 'Solved' : 'Pixel study'));
+  meta.append(element('span', 'card-state', solved ? 'Solved' : showArt ? 'Finished plate' : 'Partial study'));
   const well = element('div', 'print-well');
-  well.append(meta, thumbnail(picture, solved));
+  well.append(meta, plateImage(picture.preview ?? `thumbs/${picture.id}.svg`, solved || showArt ? 'plate-image' : 'plate-image partial'));
   const caption = element('div', 'caption');
-  caption.append(element('h3', '', picture.title), element('p', 'byline', byline(picture)), element('p', 'card-stats', stats(picture)));
+  caption.append(element('h3', '', picture.title), element('p', 'byline', byline(picture)), element('p', 'card-stats', [picture.tier, stats(picture)].filter(Boolean).join(' · ')));
   link.append(well, caption);
   const actions = element('div', 'card-actions');
   const open = element('a', 'open', solved ? 'View picture →' : 'Play puzzle →');
@@ -334,10 +388,27 @@ async function mount() {
   const title = get('picture-title');
   const states = new Map();
   const completed = readProgress();
-  const { pictures, fallback } = await loadBook();
+  const { pictures, openSlots = [], fallback } = await loadBook();
+  const artToggle = get('show-art');
+  artToggle.hidden = pictures.length === 0;
+  let showArt = false;
+  artToggle.onclick = () => {
+    showArt = !showArt;
+    artToggle.setAttribute('aria-pressed', String(showArt));
+    route();
+  };
+  const slotFilter = get('slot-filter');
+  const renderSlots = () => {
+    const selected = openSlots.filter(item => !slotFilter.value || item.detail.tier === slotFilter.value);
+    get('slot-list').replaceChildren(...selected.map(slotCard));
+    get('slot-count').textContent = `${selected.length} open ${selected.length === 1 ? 'plate' : 'plates'}`;
+  };
+  get('workshop').hidden = openSlots.length === 0;
+  slotFilter.onchange = renderSlots;
+  renderSlots();
   get('loading').hidden = true;
   if (pictures.length) {
-    const first = pictures[0];
+    const first = pictures.find(picture => picture.tier === 'showcase') ?? pictures[0];
     const featured = get('featured');
     featured.href = `#${first.id}`;
     featured.textContent = `Play ${first.title} →`;
@@ -360,7 +431,7 @@ async function mount() {
     document.title = picture ? `${picture.title} · Nonogram Almanac` : 'Nonogram Almanac';
     if (!picture) {
       list.replaceChildren(...pictures.map((entry) => displayCard(entry, states.get(entry.id)?.solved
-        || completed[entry.id] === entry.rows.join('/'))));
+        || completed[entry.id] === entry.rows.join('/'), showArt)));
       if (previousId) (list.querySelector(`[href="#${previousId}"]`) ?? get('catalog-title')).focus();
       previousId = null;
       return;
@@ -369,7 +440,10 @@ async function mount() {
     title.textContent = picture.title;
     get('picture-id').textContent = picture.id.toUpperCase();
     get('picture-author').textContent = byline(picture);
-    get('picture-stats').textContent = stats(picture);
+    get('picture-stats').textContent = [picture.tier, stats(picture)].filter(Boolean).join(' · ');
+    get('clue-note').textContent = clueNote(picture.rows);
+    get('opening-hint').open = false;
+    get('opening-move').textContent = openingMove(picture.rows);
     get('piece-share').replaceChildren(copyControl(picture));
     get('next').hidden = pictures.length < 2;
     get('next').href = pictures.length > 1 ? `#${pictures[(pictures.indexOf(picture) + 1) % pictures.length].id}` : '#';

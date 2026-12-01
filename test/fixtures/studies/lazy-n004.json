@@ -1,0 +1,17 @@
+{
+  "id": "n004",
+  "title": "Unmarked Float",
+  "note": "An undecorated float swells into a wide collar above a narrow keel.",
+  "rows": [
+    "....#.....",
+    "....##....",
+    "...###....",
+    "...####...",
+    "..######..",
+    ".########.",
+    "##########",
+    ".########.",
+    "..######..",
+    "....##...."
+  ]
+}

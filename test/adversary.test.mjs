@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { parseNameStatusZ } from '../tools/desk-check/gate.mjs';
 import { buildPicturesIndex } from '../tools/registry/build-pictures-index.mjs';
-import { canonicalKey, checkPicture, loadExistingKeys, loadSpec, pictureReference } from '../tools/desk-check/nonogram.mjs';
+import { canonicalKey, checkPicture, loadSpec, pictureReference } from '../tools/desk-check/nonogram.mjs';
 import { countSolutions, deriveClues } from '../tools/desk-check/lib/nonogram-solver.mjs';
 
 const spec = loadSpec('desk/items', 'n004');
@@ -56,7 +56,7 @@ function referenceCount({ rows, columns }) {
 
 function check(rows, fields = {}, settings = {}) {
   return checkPicture(JSON.stringify({ id: 'n004', title: 'Ink study', rows, ...fields }),
-    { expectedId: 'n004', spec, ...settings });
+    { expectedId: 'n004', spec, archived: true, ...settings });
 }
 
 // The full boundary lines and the fifth cell of the penultimate column are
@@ -67,7 +67,7 @@ function frame(core) {
     r >= 6 ? '##########' : (core[r] ?? '').padEnd(8, '.') + (r === 5 ? '##' : '.#'));
 }
 
-test('independent row enumerator agrees on 1024 distinct puzzles and their public-slot verdicts', t => {
+test('independent row enumerator agrees on 1024 distinct puzzles and their original uniqueness verdicts', t => {
   const seen = new Set();
   let unique = 0, ambiguous = 0, impossible = 0;
   for (let i = 0; i < 1024; i++) {
@@ -105,10 +105,10 @@ test('independent row enumerator agrees on 1024 distinct puzzles and their publi
 
 const slots = ['n004', 'n014', 'n024'];
 const seeds = ['n001', 'n002', 'n003'].map(id => JSON.parse(readFileSync('pictures/' + id + '.json')));
-const existing = loadExistingKeys('pictures');
+const existing = seeds.map(p => pictureReference(p.id + '.json', p.rows));
 
 function forSlot(id, rows, fields = {}, options = {}) {
-  return check(rows, { id, ...fields }, { expectedId: id, spec: loadSpec('desk/items', id), existing, ...options });
+  return check(rows, { id, ...fields }, { expectedId: id, spec: loadSpec('desk/items', id), archived: true, existing, ...options });
 }
 
 // A full first row fixes the tops of all single-run columns.
@@ -135,7 +135,7 @@ test('every tier accepts the two ink endpoints and rejects a single cell beyond 
 
 const drawing = skyline(10, 45);
 const draft = { id: 'n004', title: 'Étude', rows: drawing };
-const verifyText = text => checkPicture(text, { expectedId: 'n004', spec, existing });
+const verifyText = text => checkPicture(text, { expectedId: 'n004', spec, archived: true, existing });
 
 test('text and JSON boundaries preserve honest Unicode, including supplementary letters', () => {
   for (const [field, max] of [['title', 60], ['note', 200]]) {
@@ -230,7 +230,7 @@ test('a uniformly enlarged seed is the same artwork, including turns and reverse
   const changed = enlarge(seeds[0].rows, 2);
   changed[0] = changed[0].slice(0, 7) + '#' + changed[0].slice(8);
   assert.notEqual(canonicalKey(changed), canonicalKey(seeds[0].rows));
-  assert.ok(forSlot('n024', changed).ok, 'near matches across sizes are outside the distance rule');
+  assert.match(forSlot('n024', changed, {}, { archived: false }).errors[0], /n001.json.*normalized squares/);
   const sameSize = pictureReference('n025.json', enlarge(seeds[0].rows, 2));
   assert.match(forSlot('n024', changed, {}, { existing: [sameSize] }).errors[0],
     /too close to pictures\/n025\.json: 1 of 400 cells differ/);
@@ -238,7 +238,7 @@ test('a uniformly enlarged seed is the same artwork, including turns and reverse
 
 test('publication checks merged pictures together after concurrent independent submissions', () => {
   const entries = [['n004', drawing], ['n005', drawing], ['n006', skyline(10, 46)]].map(([id, rows]) => ({
-    file: id + '.json', spec, text: JSON.stringify({ id, title: 'Picture ' + id, rows }),
+    file: id + '.json', spec, archived: true, text: JSON.stringify({ id, title: 'Picture ' + id, rows }),
   }));
   const { index, skipped } = buildPicturesIndex(entries);
   assert.equal(index.pictures.length, 1);

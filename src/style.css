@@ -58,9 +58,6 @@ figcaption span { font:600 .67rem var(--mono); color:var(--gold); align-self:cen
 .card-meta { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
 .card-meta span { background:var(--tint); padding:0 .22rem }
 .card-state { color:var(--muted); font-size:.61rem }
-.thumbnail { width:6.8rem; aspect-ratio:1; display:grid; grid-template:repeat(var(--size),1fr)/repeat(var(--size),1fr); margin:.7rem auto 0; background:var(--card); box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--edge),3px 4px 0 5px color-mix(in srgb,var(--major) 18%,transparent) }
-.thumbnail span { box-shadow:inset -.5px -.5px 0 var(--edge) }
-.thumbnail .ink { background:var(--accent) }
 .caption { padding:1rem 1.1rem .7rem }
 .card h3 { font-size:clamp(1.55rem,2.5vw,2.25rem) }
 .card-link:hover h3,.open:hover { text-decoration:underline }
@@ -151,8 +148,8 @@ tbody tr:last-child .square { border-bottom: 2px solid var(--major); }
 .footer-inner span { flex-wrap:wrap; gap:.45rem 1.2rem }
 .sr-only { position:absolute; height:1px; width:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 @media (prefers-reduced-motion:no-preference) {
-  .thumbnail { transition:transform .2s ease }
-  .card-link:is(:hover,:focus-visible) .thumbnail { transform:translateY(-3px) }
+  .plate-image { transition:transform .2s ease }
+  .card-link:is(:hover,:focus-visible) .plate-image { transform:translateY(-3px) }
 }
 @media(max-width:48rem) {
   .hero { gap:1.5rem }
@@ -174,7 +171,6 @@ tbody tr:last-child .square { border-bottom: 2px solid var(--major); }
   .card-link { display:grid; grid-template-columns:7.5rem 1fr }
   .print-well { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.55rem; padding:.65rem .4rem; border:0; border-right:1px solid var(--edge) }
   .card-state { display:none }
-  .thumbnail { width:4.6rem; margin:0 auto .3rem }
   .caption { align-self:center; padding:.8rem }
   .card-stats { margin-top:.45rem }
   .shelf-heading { padding-top:1rem }
@@ -185,3 +181,21 @@ tbody tr:last-child .square { border-bottom: 2px solid var(--major); }
   .colophon { gap:.4rem }
   .footer-inner { align-items:flex-start; flex-direction:column; gap:.4rem }
 }
+
+.plate-image { display:block; width:min(100%,10rem); height:auto; margin:1rem auto .3rem }
+.plate-image.partial { clip-path:polygon(0 0,100% 0,0 85%) }
+.art-toggle,.tier-filter select { padding:.45rem .75rem; color:var(--ink); background:var(--card); border:1px solid var(--edge); border-radius:2px; font:inherit; min-height:44px }
+.art-toggle,.tier-filter { display:inline-block; margin-top:.9rem; font-size:.88rem }
+.art-toggle[aria-pressed="true"] { color:var(--on-button); background:var(--button) }
+#workshop { margin-top:3rem }
+.slot-card { display:flex; flex-direction:column; color:var(--ink); background:var(--card); border:1px solid var(--edge) }
+.slot-header { display:flex; align-items:center; gap:.8rem; padding:.8rem; background:var(--wash); border-bottom:1px solid var(--edge) }
+.slot-header h3 { font-size:1.6rem; margin-top:.3rem }
+.slot-image { flex:none; width:5.6rem; height:auto }
+.slot-body { padding:1rem; display:flex; flex-direction:column; flex:1; align-items:start; font-size:.92rem }
+.slot-body details { margin:.6rem 0; width:100% }
+.slot-body ul { margin:.3rem 0; padding-left:1.1rem }
+.slot-body .text-link { margin-top:auto }
+.clue-study { padding:1rem 0 .5rem; border-top:1px solid var(--edge); margin-top:.5rem }
+.clue-study h2 { font-size:1.45rem; margin-bottom:.35rem }
+.clue-study p { color:var(--muted); font-size:.92rem }

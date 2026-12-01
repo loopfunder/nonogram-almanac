@@ -44,7 +44,7 @@ test('the book uses generated contributions and their authors, requesting only r
     return { ok: true, json: async () => ({ version: 1, pictures: [picture] }) };
   });
   assert.deepEqual(calls, ['./pictures/index.json']);
-  assert.deepEqual(book, { pictures: [picture], fallback: false });
+  assert.deepEqual(book, { pictures: [picture], openSlots: [], fallback: false });
 });
 
 test('without a registry, the page can play seed files through relative paths', async () => {

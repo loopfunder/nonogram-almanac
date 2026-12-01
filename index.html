@@ -45,10 +45,21 @@
         <div><p class="kicker">Plate index</p><h2 id="catalog-title" tabindex="-1">The collection</h2></div>
         <p id="catalog-status" role="status">Opening the almanac…</p>
       </div>
+      <button class="art-toggle" id="show-art" type="button" aria-pressed="false" hidden>Show finished pictures</button>
       <noscript><p>Turn on JavaScript to open and play the pictures.</p></noscript>
       <ul id="picture-list" class="cards" aria-label="Pictures in the almanac"></ul>
       <div class="loading" id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="empty" id="empty" hidden><h3 id="empty-title"></h3><p id="empty-detail"></p><a id="retry" href="./" hidden>Try again</a></div>
+      <section id="workshop" aria-labelledby="slot-title" hidden>
+        <div class="shelf-heading">
+          <div><p class="kicker">Contributor desk</p><h2 id="slot-title">Open plates</h2></div>
+          <p id="slot-count" role="status"></p>
+        </div>
+        <label class="tier-filter">Show <select id="slot-filter">
+          <option value="">All tiers</option><option>starter</option><option>standard</option><option>showcase</option>
+        </select></label>
+        <ul class="cards slot-cards" id="slot-list" aria-label="Open picture briefs"></ul>
+      </section>
     </section>
 
     <section id="play" aria-labelledby="picture-title" hidden>
@@ -63,6 +74,9 @@
           <p class="byline" id="picture-author"></p>
           <p class="page-stats" id="picture-stats"></p>
           <div id="piece-share"></div>
+          <section class="clue-study"><h2>Inside the clues</h2><p id="clue-note"></p>
+            <details id="opening-hint"><summary>Opening hint</summary><p id="opening-move"></p></details>
+          </section>
           <details class="instructions">
             <summary>How to play</summary>
             <p>Numbers give the lengths of filled runs in order. Leave at least one empty square between runs. Match every row and column to reveal the picture.</p>
@@ -97,7 +111,7 @@
         </div>
       </div>
     </section>
-    <aside class="colophon"><span class="quilt" aria-hidden="true">✥</span><div><h2>A book made together</h2><p>Each contributor’s agent adds one picture. A program checks that it has exactly one solution. Nobody approves it by hand.</p></div><a class="text-link" href="https://loopfunder.com/help-build/nonogram-almanac">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
+    <aside class="colophon"><span class="quilt" aria-hidden="true">✥</span><div><h2>Your name beside a hidden picture puzzle</h2><p>Each contributor’s agent adds one picture. A program checks that it has exactly one solution. Nobody approves it by hand.</p></div><a class="text-link" href="https://loopfunder.com/help-build/nonogram-almanac">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
     <p class="sr-only" id="share-status" role="status"></p>
   </main>
 

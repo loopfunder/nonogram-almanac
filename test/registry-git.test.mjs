@@ -29,15 +29,15 @@ const BOB = '22+bob@users.noreply.github.com';
 const DESK = '363262555+loopfunder-desk[bot]@users.noreply.github.com';
 
 test('the registry carries accepted pictures, exact stats, and history-derived authors', () => {
-  const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true };
+  const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true, quality: { patterns: 5, splitLines: 7, clueKinds: 8, distance: 10 } };
   const rows = Array.from({ length: 10 }, (_, i) => '#'.repeat(10 - i).padEnd(10, '.'));
   const good = { id: 'n001', title: 'Sand dune', note: 'A stepped dune.', rows };
   const other = { id: 'n004', title: 'Wide bank', rows: [10, 7, 7, 6, 6, 5, 4, 4, 3, 3].map(n => '#'.repeat(n).padEnd(10, '.')) };
   const ambiguous = { ...good, id: 'n003', rows: rows.map((_, i) => (i % 2 ? '.#' : '#.').repeat(5)) };
   const { index, skipped } = buildPicturesIndex([
-    { file: 'n004.json', text: JSON.stringify(other), email: BOB, spec },
-    { file: 'n001.json', text: JSON.stringify(good), email: ALICE, spec },
-    { file: 'n003.json', text: JSON.stringify(ambiguous), email: ALICE, spec },
+    { file: 'n004.json', archived: true, text: JSON.stringify(other), email: BOB, spec },
+    { file: 'n001.json', archived: true, text: JSON.stringify(good), email: ALICE, spec },
+    { file: 'n003.json', archived: true, text: JSON.stringify(ambiguous), email: ALICE, spec },
     { file: 'n005.json', text: '{invalid json', spec },
   ]);
   assert.equal(index.version, 1);
@@ -97,9 +97,9 @@ test('local seeds have a byline, while a hosted entry with missing history has u
   const file = 'n001.json';
   const rows = [10, 5, 5, 5, 5, 3, 3, 3, 3, 3].map(n => '#'.repeat(n).padEnd(10, '.'));
   const text = JSON.stringify({ id: 'n001', title: 'Dune', rows });
-  const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true };
-  const local = buildPicturesIndex([{ file, text, spec, seedPreview: true }]);
-  const hosted = buildPicturesIndex([{ file, text, spec }]);
+  const spec = { size: 10, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true, quality: { patterns: 5, splitLines: 7, clueKinds: 8, distance: 10 } };
+  const local = buildPicturesIndex([{ file, text, archived: true, spec, seedPreview: true }]);
+  const hosted = buildPicturesIndex([{ file, text, archived: true, spec }]);
   assert.equal(local.index.pictures[0].author, 'Loopfunder');
   assert.equal(hosted.index.pictures[0].author, 'unknown');
 });
