@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "catalog": "pictures",
+  "index": "pictures/index.json",
+  "checker": "nonogram.mjs",
+  "stage": "nonogram",
+  "registry": "build-pictures-index.mjs",
+  "seedIds": [
+    "n001",
+    "n002",
+    "n003"
+  ],
+  "specs": true,
+  "pages": [
+    "index.html",
+    "src",
+    "pictures",
+    "LICENSE",
+    "LICENSE-PICTURES",
+    "NOTICE"
+  ]
+}
