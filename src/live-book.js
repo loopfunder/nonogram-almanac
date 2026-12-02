@@ -29,6 +29,7 @@ export class LiveBook {
   lastPublished = new Map();
   briefs = new Map();
   boardRows = null;
+  counters = null;
   arrived = new Map();
   cursor = '';
   seq = -1;
@@ -115,8 +116,12 @@ export class LiveBook {
 
   addBoardBriefs(board) {
     this.boardRows = null;
+    this.counters = null;
     if (board?.project?.slug !== project || typeof board.project.state !== 'string'
       || !Array.isArray(board.items) || board.truncated) return;
+    const { open, merged } = board.counters ?? {};
+    if (Number.isInteger(open) && Number.isInteger(merged) && open >= 0 && merged >= 0)
+      this.counters = { open, merged, tickets: board.items.length };
     const rows = new Map();
     for (const item of board.items) {
       const id = item?.item_id;
@@ -151,7 +156,18 @@ export class LiveBook {
   }
 
   credit(picture) { return handle(this.accepted.get(picture.id)?.handle) || handle(picture.author); }
-  offline() { this.live.clear(); this.boardRows = null; }
+  offline() { this.live.clear(); this.boardRows = null; this.counters = null; }
+}
+
+// One honest line: founding plates are pictures that are not desk tickets; contributors' pictures and
+// the open/ticket numbers come only from the desk's public board read, never from a local total.
+export function countLine(pictures, board, counters) {
+  const founding = pictures.filter(p => board ? !board.has(p.id) : Number(p.id.slice(1)) <= 3).length;
+  const plural = n => n === 1 ? ' picture' : ' pictures';
+  if (!board || !counters) return pictures.length + plural(pictures.length) + ' built · ' + founding + ' founding';
+  const built = founding + counters.merged;
+  return built + plural(built) + ' built: ' + founding + ' founding, ' + counters.merged + ' by contributors · '
+    + counters.open + ' open of ' + counters.tickets + (counters.tickets === 1 ? ' plate' : ' plates') + ' on the desk';
 }
 
 export async function deskRead(action, cursor, signal) {

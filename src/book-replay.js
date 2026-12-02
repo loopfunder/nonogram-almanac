@@ -6,6 +6,8 @@ export function planReplay(pictures, history) {
   function add(row, at, remove, order) { steps.push({ row, at, remove, order }); }
   for (const row of history) {
     if (!validId(row?.item_id) || !Number.isFinite(Date.parse(row.accepted_at))) continue;
+    // A removed occupant never appears in the public replay; a refill arrives as a normal placement.
+    if (row.removed_at) continue;
     const start = Date.parse(row.accepted_at), end = Date.parse(row.removed_at);
     add(row, row.accepted_at, false, start);
     if (Number.isFinite(end) && end >= start) {

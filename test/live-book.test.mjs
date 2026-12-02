@@ -63,17 +63,17 @@ test('released and rejected plates reopen, and offline updates follow the publis
   assert.deepEqual(world.pictures, []);
 });
 
-test('replay orders distinct occupants, shows historical outlines and ends at the published edition', () => {
+test('replay leaves removed occupants out, places the refill as a normal arrival and ends at the published edition', () => {
   assert.equal(typeof viewer.planReplay, 'function', 'replay projects the published book');
   const seed = { ...picture, id: 'n001' };
   const plan = viewer.planReplay([seed, picture], [...history].reverse());
   assert.deepEqual(plan.frame(0).pictures, []);
   assert.deepEqual(plan.frame(1).pictures, [seed]);
-  assert.equal(plan.frame(2).outlines[0].handle, '~pilot-builder');
-  assert.deepEqual(plan.frame(3).outlines, []);
-  assert.deepEqual(plan.frame(4).pictures, [seed, picture]);
-  assert.equal(plan.steps.length, 4);
-  assert.equal(plan.duration, 1000);
+  assert.deepEqual(plan.frame(1).outlines, [], 'the removed occupant never appears');
+  assert.deepEqual(plan.frame(2).pictures, [seed, picture]);
+  assert.equal(plan.steps.length, 2);
+  assert.ok(plan.steps.every(step => !step.remove && step.row.handle !== '~pilot-builder'));
+  assert.equal(plan.duration, 500);
   assert.deepEqual(viewer.planReplay([seed], history).frame(4).pictures, [seed]);
 });
 
@@ -99,7 +99,7 @@ test('a cold activity read with two historical occupants keeps the matching publ
 
 test('an unpublished timeline occupant gets an outline before reconciliation with Pages', () => {
   const plan = viewer.planReplay([], history);
-  assert.equal(plan.frame(3).outlines[0]?.handle, 'msanchezgrice');
+  assert.equal(plan.frame(1).outlines[0]?.handle, 'msanchezgrice');
   assert.deepEqual(plan.frame(plan.steps.length), { pictures: [], outlines: [] });
 });
 
@@ -243,4 +243,29 @@ test('suspending desk reads immediately withdraws rendered claim availability', 
   watch(true);
   watch(false);
   assert.equal(visible, 'unknown');
+});
+
+test('the count line separates founding and contributors\' pictures and takes open and ticket numbers from the desk', async () => {
+  const { countLine } = await import('../src/live-book.js');
+  const ids = ['n001', 'n002', 'n003', 'n004', 'n015'];
+  const pictures = ids.map(pid => ({ id: pid, rows: ['#'] }));
+  const board = (items, counters) => ({ project: { slug: 'nonogram-almanac', state: 'open' }, items, counters });
+  const rows = ['n004', 'n015', 'n016'].map((item_id, i) => ({ item_id, slot_path: 'pictures/' + item_id + '.json', state: i < 2 ? 'merged' : 'open' }));
+  const world = new viewer.LiveBook({ pictures, openSlots: [] });
+  assert.equal(countLine(world.pictures, world.boardRows, world.counters), '5 pictures built · 3 founding');
+  world.addBoardBriefs(board(rows, { open: 1, merged: 2, taken: 0 }));
+  assert.equal(countLine(world.pictures, world.boardRows, world.counters),
+    '5 pictures built: 3 founding, 2 by contributors · 1 open of 3 plates on the desk');
+  world.addBoardBriefs(board([...rows, { item_id: 'n017', slot_path: 'pictures/n017.json', state: 'merged' }], { open: 1, merged: 3 }));
+  assert.match(countLine(world.pictures, world.boardRows, world.counters), /^6 pictures built: 3 founding, 3 by contributors · 1 open of 4 plates/,
+    'a merged ticket counts before its picture is published; no local total is used');
+  world.offline();
+  assert.equal(countLine(world.pictures, world.boardRows, world.counters), '5 pictures built · 3 founding', 'no stale open or ticket numbers');
+});
+
+test('removal events stay out of the public feed', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /'Removed'/);
+  assert.match(source, /event\.kind === 'removed' \|\|/);
 });

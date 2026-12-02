@@ -1,6 +1,6 @@
 import { puzzleClues, matchesClues, setMark, navigateCell, describePicture } from './engine.js';
 
-import { LiveBook, markerText, validId, watchBook } from './live-book.js';
+import { LiveBook, countLine, markerText, validId, watchBook } from './live-book.js';
 import { replayControls } from './book-replay.js';
 import { mountPresence } from './book-presence.js';
 export { LiveBook } from './live-book.js';
@@ -517,9 +517,9 @@ async function mount() {
         at: live.accepted.get(p.id)?.at || (live.arrived.has(p.id) ? new Date(live.arrived.get(p.id)).toISOString() : null) };
     });
     for (const [id, event] of live.reopened) {
-      if (pictures.some(p => p.id === id) || live.marker(id)) continue;
-      arrivals.push({ id, title: live.briefs.get(id)?.title ?? event.title ?? id,
-        label: event.kind === 'removed' ? 'Removed' : 'Reopened', at: event.at });
+      // Removals stay out of the public feed: the plate simply reads as open again.
+      if (event.kind === 'removed' || pictures.some(p => p.id === id) || live.marker(id)) continue;
+      arrivals.push({ id, title: live.briefs.get(id)?.title ?? event.title ?? id, label: 'Reopened', at: event.at });
     }
     arrivals.sort((a, b) => (Date.parse(b.at) || 0) - (Date.parse(a.at) || 0));
     rows.push(...arrivals.slice(0, 5));
@@ -562,7 +562,9 @@ async function mount() {
       get('retry').hidden = !fallback;
     }
     artToggle.hidden = !first;
-    textIfChanged(get('catalog-status'), pictures.length + (pictures.length === 1 ? ' picture' : ' pictures') + (fallback ? ' in the starter edition' : ''));
+    textIfChanged(get('catalog-status'), fallback
+      ? pictures.length + (pictures.length === 1 ? ' picture' : ' pictures') + ' in the starter edition'
+      : countLine(pictures, live.boardRows, live.counters));
     const focusId = document.activeElement?.closest('#slot-list [data-plate], #picture-list [data-plate]')?.dataset.plate;
     slots();
     shelf(pictures);

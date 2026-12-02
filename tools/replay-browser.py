@@ -51,7 +51,7 @@ def capture(executable, offline, published):
             if history is not None:
                 page.route(TIMELINE, lambda route: route.fulfill(json=history, headers={"Access-Control-Allow-Origin": "*"}))
             page.goto(SITE)
-            page.locator("#show-art").click()
+            # Keep the partial studies: a preview must never reveal a puzzle's answer.
             page.locator("#replay-link").click()
             page.wait_for_function("document.querySelector('#replay-step').max !== '0' && !document.querySelector('#replay-step').disabled")
             # Frame the actual shelf as a contact sheet for the exported clip.
