@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
-<title>Study for At the observatory · plate 033</title>
+<title>First Light on the Ridge · partial study · plate 033</title>
 <defs><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
 <rect width="160" height="152" fill="#f8f4e8"/>
 <g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
-<g transform="scale(3.75)"><path d="M1 29l5-5h3v-9q1-8 9-8l-2 9h3l3-9q5 2 7 8v10l3 5v2H0z M11 17v2h16v-2z M14 22v5h4v-5z M18 13l2-8 4-4 2 2-4 6-2 4z M2 4h3v3H2z M6 11h2v2H6z M28 4h3v2h-3z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<g transform="scale(6)"><path d="M10 0h1v1h-1zM9 1h3v1h-3zM17 1h1v1h-1zM1 2h2v1h-2zM10 2h1v1h-1zM15 2h2v1h-2zM2 3h1v1h-1zM14 3h2v1h-2zM13 4h2v1h-2zM6 5h4v1h-4zM12 5h2v1h-2zM4 6h7v1h-7zM0 7h1v1h-1zM3 7h7v1h-7zM3 8h6v1h-6zM2 9h6v1h-6zM2 10h6v1h-6zM2 11h4v1h-4zM3 12h2v1h-2zM3 13h1v1h-1zM0 14h2v1h-2zM1 15h1v1h-1zM0 16h1v1h-1z" fill="#222d2a" shape-rendering="crispEdges"/></g></g>
 <path d="M8 132h144" stroke="#bfbcae"/>
 <g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 033</text><text text-anchor="end" x="152" y="145">SHOWCASE · 20×20</text></g>
 </svg>

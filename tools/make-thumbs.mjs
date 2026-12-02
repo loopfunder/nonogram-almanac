@@ -15,13 +15,24 @@ function inkPath(rows) {
   )).join('');
 }
 
+// A public preview never shows a finished picture: a built plate's thumbnail is a
+// partial study that inks only the squares in the corner the book's cards keep
+// visible (the same top-left triangle as `.plate-image.partial`). The finished
+// picture appears only after a solve or when a reader asks for it.
+export const keptCell = (x, y, size) => (x + 0.5) / size + (y + 0.5) / (0.85 * size) < 1;
+
+export function studyRows(rows) {
+  const size = rows.length;
+  return rows.map((row, y) => [...row].map((cell, x) => cell === '#' && keptCell(x, y, size) ? '#' : '.').join(''));
+}
+
 export function renderThumb(item, picture) {
   const { item_id: id, spec: { size }, detail: { tier } } = item;
   const name = item.title;
   const study = studies[id]?.[2];
-  const title = picture ? picture.title : `Study for ${name}`;
+  const title = picture ? `${picture.title} · partial study` : `Study for ${name}`;
   const art = picture
-    ? `<path d="${inkPath(picture.rows)}" fill="#222d2a" shape-rendering="crispEdges"/>`
+    ? `<path d="${inkPath(studyRows(picture.rows))}" fill="#222d2a" shape-rendering="crispEdges"/>`
     : study ? `<path d="${study}" fill="#788a82" fill-rule="evenodd"/>` : samplerStudy(id);
   const units = picture ? size : 32;
   const scale = 120 / units;

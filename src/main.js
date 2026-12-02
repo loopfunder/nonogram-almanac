@@ -216,6 +216,22 @@ function copyControl(picture) {
   return wrapper;
 }
 
+// The finished picture is drawn here from the plate's own rows, never served as a
+// file: every published preview is a partial study, so no thumbnail, clip or
+// catalogue card shows an answer unless the reader solved it or asked to see it.
+export function finishedPlate(picture) {
+  const size = picture.rows.length, cell = 120 / size;
+  const ink = picture.rows.flatMap((row, y) => [...row.matchAll(/#+/g)].map(run =>
+    `M${run.index} ${y}h${run[0].length}v1h-${run[0].length}z`)).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152">`
+    + `<defs><pattern id="g" width="${cell}" height="${cell}" patternUnits="userSpaceOnUse"><path d="M0 ${cell}V0H${cell}" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>`
+    + `<rect width="160" height="152" fill="#f8f4e8"/><g transform="translate(20 6)"><rect width="120" height="120" fill="url(#g)" stroke="#c4c3b6"/>`
+    + `<g transform="scale(${cell})"><path d="${ink}" fill="#222d2a" shape-rendering="crispEdges"/></g></g>`
+    + `<path d="M8 132h144" stroke="#bfbcae"/><g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. ${picture.id.slice(1)}</text>`
+    + `<text text-anchor="end" x="152" y="145">${String(picture.tier ?? '').toUpperCase()} · ${size}×${size}</text></g></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
 export function displayCard(picture, solved, showArt) {
   const item = element('li', 'card');
   item.setAttribute('data-plate', picture.id);
@@ -225,7 +241,9 @@ export function displayCard(picture, solved, showArt) {
   meta.append(element('span', 'folio', `Plate ${picture.id.slice(1)}`));
   meta.append(element('span', 'card-state', solved ? 'Solved' : showArt ? 'Finished plate' : 'Partial study'));
   const well = element('div', 'print-well');
-  well.append(meta, plateImage(picture.preview ?? `thumbs/${picture.id}.svg`, solved || showArt ? 'plate-image' : 'plate-image partial'));
+  const finished = solved || showArt;
+  const source = finished && Array.isArray(picture.rows) ? finishedPlate(picture) : picture.preview ?? `thumbs/${picture.id}.svg`;
+  well.append(meta, plateImage(source, finished ? 'plate-image' : 'plate-image partial'));
   const caption = element('div', 'caption');
   caption.append(element('h3', '', picture.title), element('p', 'byline', byline(picture)), element('p', 'card-stats', [picture.tier, stats(picture)].filter(Boolean).join(' · ')));
   link.append(well, caption);

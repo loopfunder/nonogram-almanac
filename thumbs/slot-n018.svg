@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
-<title>Study for Wind-up clock · plate 018</title>
+<title>Five Past Seven · partial study · plate 018</title>
 <defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
 <rect width="160" height="152" fill="#f8f4e8"/>
 <g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
-<g transform="scale(3.75)"><path d="M2 8q0-7 8-6l3 4-8 6z M20 5l3-4q8-1 8 7l-4 3z M15 6a11 11 0 1 1-8 19l-3 5-3-2 4-6a11 11 0 0 1 10-16z M16 9a8 8 0 1 0 .1 0z M15 11h2v5l5 3-2 2-5-4z M23 25l3-2 4 5-3 2z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<g transform="scale(8)"><path d="M3 0h2v1h-2zM10 0h2v1h-2zM1 1h5v1h-5zM9 1h4v1h-4zM0 2h5v1h-5zM7 2h1v1h-1zM10 2h2v1h-2zM2 3h1v1h-1zM5 3h5v1h-5zM3 4h3v1h-3zM9 4h1v1h-1zM2 5h2v1h-2zM7 5h1v1h-1zM1 6h2v1h-2zM1 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM1 9h1v1h-1zM1 10h2v1h-2z" fill="#222d2a" shape-rendering="crispEdges"/></g></g>
 <path d="M8 132h144" stroke="#bfbcae"/>
 <g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 018</text><text text-anchor="end" x="152" y="145">STANDARD · 15×15</text></g>
 </svg>

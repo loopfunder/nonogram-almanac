@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
-<title>Study for Box camera · plate 023</title>
+<title>One More Exposure · partial study · plate 023</title>
 <defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
 <rect width="160" height="152" fill="#f8f4e8"/>
 <g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
-<g transform="scale(3.75)"><path d="M2 5h8V2h6v5l3 3 6 3h5v13h-5l-6 3H2z M11 4v3h3V4z M5 10v5h4v-5z M13 11v14h2V12z M18 14v10h2v-9z M23 16v6h2v-6z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<g transform="scale(8)"><path d="M3 0h5v1h-5zM2 1h2v1h-2zM7 1h2v1h-2zM2 2h1v1h-1zM8 2h1v1h-1zM1 3h9v1h-9zM1 4h5v1h-5zM8 4h2v1h-2zM0 5h6v1h-6zM7 5h2v1h-2zM0 6h2v1h-2zM4 6h2v1h-2zM0 7h5v1h-5zM0 8h2v1h-2zM4 8h1v1h-1zM0 9h4v1h-4zM0 10h2v1h-2zM0 11h1v1h-1z" fill="#222d2a" shape-rendering="crispEdges"/></g></g>
 <path d="M8 132h144" stroke="#bfbcae"/>
 <g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 023</text><text text-anchor="end" x="152" y="145">STANDARD · 15×15</text></g>
 </svg>

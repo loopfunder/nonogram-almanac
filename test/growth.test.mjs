@@ -7,22 +7,36 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { loadProject, matchSlot } from '../tools/desk-check/lib/common.mjs';
 import { loadSpec } from '../tools/desk-check/nonogram.mjs';
+import { renderThumb } from '../tools/make-thumbs.mjs';
 
 const project = loadProject('desk/project.json');
 const run = (...args) => spawnSync(process.execPath, ['tools/make-items.mjs', ...args], { encoding: 'utf8' });
 const protectedIds = new Set(Array.from({ length: 33 }, (_, i) => 'n' + String(i + 1).padStart(3, '0')));
 
-test('founding commissions, seed pictures, byline records, seed previews and licences keep their original bytes', () => {
+test('founding commissions, seed pictures, byline records and licences keep their original bytes', () => {
   const paths = ['LICENSE', 'LICENSE-PICTURES', 'NOTICE', 'desk/kit.json', 'desk/legacy.json'];
   for (const id of protectedIds) paths.push('desk/items/' + id + '.json');
-  for (const id of ['n001', 'n002', 'n003']) {
-    paths.push('pictures/' + id + '.json', 'thumbs/' + id + '.svg', 'thumbs/slot-' + id + '.svg');
-  }
+  for (const id of ['n001', 'n002', 'n003']) paths.push('pictures/' + id + '.json');
   const digest = createHash('sha256');
   for (const path of paths.sort()) {
     digest.update(path + '\n' + createHash('sha256').update(readFileSync(path)).digest('hex') + '\n');
   }
-  assert.equal(digest.digest('hex'), '3a8ad8f98a4caa753fc9aea83d0795852b0373912743fb6b254a9b4866705e66');
+  assert.equal(digest.digest('hex'), '354c69231be84205d48450b08e23377d2a65ca54a56c2956aaff93b92864090b');
+});
+
+// Seed previews are generated, not founding data: since Dec 2 every built plate's
+// preview is a partial study, so no published thumbnail shows a puzzle's answer.
+test('seed previews are the generated partial studies of the seed pictures', () => {
+  for (const id of ['n001', 'n002', 'n003']) {
+    const item = JSON.parse(readFileSync('desk/items/' + id + '.json', 'utf8'));
+    const picture = JSON.parse(readFileSync('pictures/' + id + '.json', 'utf8'));
+    const preview = readFileSync('thumbs/' + id + '.svg', 'utf8');
+    assert.equal(preview, renderThumb(item, picture));
+    assert.equal(readFileSync('thumbs/slot-' + id + '.svg', 'utf8'), preview);
+    const ink = preview.match(/<path d="([^"]*)" fill="#222d2a"/)[1];
+    const shown = [...ink.matchAll(/h(\d+)v1/g)].reduce((sum, [, n]) => sum + Number(n), 0);
+    assert.ok(shown < picture.rows.join('').split('#').length - 1, id);
+  }
 });
 
 test('the desk grammar admits exactly the original folios and the two hundred sampler folios', () => {

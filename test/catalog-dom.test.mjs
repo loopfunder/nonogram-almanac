@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { displayCard, slotCard } from '../src/main.js';
+import { displayCard, finishedPlate, slotCard } from '../src/main.js';
 
 // Exercise the same DOM construction used on the book page without installing a browser.
 class TestElement {
@@ -56,4 +56,17 @@ test('an open plate renders every requirement, its study and an agent contributi
   assert.equal(link.href, 'https://loopfunder.com/help-build/nonogram-almanac?claim=n010');
   assert.equal(link.textContent, 'Claim this spot');
   assert.match(texts, /How it works/);
+});
+
+test('a finished picture is drawn from its rows only after a solve or a request', t => {
+  globalThis.document = { createElement: tag => new TestElement(tag) };
+  t.after(() => { delete globalThis.document; });
+  const rows = Array.from({ length: 10 }, (_, y) => '#'.repeat(y + 1).padEnd(10, '.'));
+  const plate = { ...picture, rows };
+  const image = (solved, reveal) => [...displayCard(plate, solved, reveal).descendants()].find(node => node.tagName === 'img');
+  assert.equal(image(false, false).src, picture.preview);
+  for (const [solved, reveal] of [[true, false], [false, true]]) assert.equal(image(solved, reveal).src, finishedPlate(plate));
+  const svg = decodeURIComponent(finishedPlate(plate).slice('data:image/svg+xml,'.length));
+  const ink = svg.match(/<path d="([^"]*)" fill="#222d2a"/)[1];
+  assert.equal([...ink.matchAll(/h(\d+)v1/g)].reduce((sum, [, n]) => sum + Number(n), 0), 55);
 });

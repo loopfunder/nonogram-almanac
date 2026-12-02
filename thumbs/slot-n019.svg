@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
-<title>Study for Key on its ring · plate 019</title>
+<title>The Warded Key · partial study · plate 019</title>
 <defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8V0H8" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
 <rect width="160" height="152" fill="#f8f4e8"/>
 <g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
-<g transform="scale(3.75)"><path d="M2 10q-2-7 4-9 6-2 9 3l2 4 11 11-3 3 5 5-4 4-5-5-3 1-2-2 2-3-9-8q-6 1-8-4z M4 8q1 4 5 3t3-5q-5-6-8 2z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<g transform="scale(8)"><path d="M12 0h2v1h-2zM11 1h2v1h-2zM10 2h2v1h-2zM9 3h2v1h-2zM8 4h2v1h-2zM7 5h2v1h-2zM5 6h2v1h-2zM4 7h2v1h-2zM3 8h2v1h-2zM1 9h3v1h-3zM0 10h2v1h-2zM0 11h1v1h-1z" fill="#222d2a" shape-rendering="crispEdges"/></g></g>
 <path d="M8 132h144" stroke="#bfbcae"/>
 <g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 019</text><text text-anchor="end" x="152" y="145">STANDARD · 15×15</text></g>
 </svg>

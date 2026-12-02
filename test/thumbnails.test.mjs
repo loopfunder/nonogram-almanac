@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { makeThumbs } from '../tools/make-thumbs.mjs';
+import { makeThumbs, studyRows } from '../tools/make-thumbs.mjs';
 
-test('a numbered preview survives filling and reopening, with exact cells on a filled plate', t => {
+test('a numbered preview survives filling and reopening, and a filled plate shows only a partial study', t => {
   const root = mkdtempSync(join(tmpdir(), 'almanac-plates-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync(new URL('../desk/items/', import.meta.url), join(root, 'desk/items'), { recursive: true });
@@ -27,7 +27,12 @@ test('a numbered preview survives filling and reopening, with exact cells on a f
   for (const [, x, y, length] of ink.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)) {
     cells[Number(y)].fill('#', Number(x), Number(x) + Number(length));
   }
-  assert.deepEqual(cells.map(line => line.join('')), rows);
+  // Only the kept corner is inked: the preview never shows the finished picture.
+  const shown = cells.map(line => line.join(''));
+  assert.deepEqual(shown, studyRows(rows));
+  assert.notDeepEqual(shown, rows);
+  assert.ok(shown.join('').split('#').length - 1 < (rows.join('').split('#').length - 1) / 2);
+  assert.match(plate, /partial study/);
   makeThumbs({ root, check: true });
   rmSync(picturePath);
   makeThumbs({ root });
