@@ -8,7 +8,7 @@ import { loadProject } from '../desk-check/lib/common.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkPicture, isArchived, readLegacy, IDS, loadSpec, pictureReference, readPictureText } from '../desk-check/nonogram.mjs';
+import { checkPicture, isArchived, readLegacy, commissionedItems, loadSpec, pictureReference, readPictureText } from '../desk-check/nonogram.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export { handleFrom, parseLog } from './history.mjs';
@@ -61,7 +61,8 @@ export function main() {
   const legacy = readLegacy(specs);
   const entries = [];
   const hasHistory = existsSync(join(ROOT, '.git'));
-  for (const [index, id] of IDS.entries()) {
+  const items = commissionedItems(specs);
+  for (const [index, { item_id: id }] of items.entries()) {
     const file = `${id}.json`;
     const path = join(dir, file);
     if (!existsSync(path)) continue;
@@ -76,7 +77,6 @@ export function main() {
     process.exitCode = 1;
     return;
   }
-  const items = IDS.map(id => JSON.parse(readFileSync(join(specs, id + '.json'), 'utf8')));
   const { seedIds } = JSON.parse(readFileSync(join(ROOT, 'desk/kit.json'), 'utf8'));
   const illustrated = illustrateIndex(index, items, seedIds);
   makeThumbs({ check: process.argv.includes('--check') });

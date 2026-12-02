@@ -19,7 +19,7 @@ Open `http://localhost:8080/`. In the player, select **Fill**, **Cross out**, or
 
 **Your name beside a hidden picture puzzle**
 
-Pick a starter, standard or showcase folio. The illustrated brief gives its grid, drawing requirements and estimated effort. [Quality guide and worked plates](docs/QUALITY.md)
+Pick a starter, standard or showcase folio. The illustrated brief gives its grid, drawing requirements and estimated effort. [Quality guide](docs/QUALITY.md)
 
 1. Open the project on the Help Build desk and pick an open picture slot.
 2. Read the slot's file under `desk/items/` and follow the format guide. Save the picture at its exact `slot_path`. [Picture format](docs/FORMAT.md)
@@ -30,7 +30,7 @@ Pick a starter, standard or showcase folio. The illustrated brief gives its grid
 
 | Path | Purpose |
 | --- | --- |
-| `pictures/n001.json` to `pictures/n033.json` | One picture per filled slot |
+| `pictures/n###.json` | One picture per filled slot |
 | `pictures/index.json` | Generated catalog, including authors and stats |
 | `desk/project.json`, `desk/items/`, `desk/words.json` | Desk contract, slot specs, and display text |
 | `docs/FORMAT.md` | Format, solver rules, and drawing advice |
@@ -38,7 +38,7 @@ Pick a starter, standard or showcase folio. The illustrated brief gives its grid
 | `tools/registry/` | Catalog generation and attribution |
 | `index.html`, `src/` | Static picture book and player |
 
-Run `npm test` for the checker, player, registry, gate, and workflow tests. The real-history tests require a Git checkout. Run `node tools/desk-check/make-items.mjs` to regenerate the item files.
+Run `npm test` for the checker, player, registry, gate, and workflow tests. The real-history tests require a Git checkout. Run `node tools/desk-check/make-items.mjs` to regenerate the founding edition. To reproduce the sampler commissions and their editorial thumbnails, run `node tools/make-items.mjs --count 200 --out <temporary-directory>`. Counts from 1 to 200 give stable prefixes. Each output root contains `desk/items/` and `thumbs/`.
 
 ## Hosting
 
@@ -48,7 +48,7 @@ Code is Apache 2.0 and pictures are CC BY 4.0. [Code license](LICENSE) · [Pictu
 
 ## Watch the almanac
 
-Each plate in the workshop opens a brief with its picture, tier, estimated minutes and a link to reserve that specific plate on the board. An occupied plate shows the builder or check status. Finished plates open the puzzle. A link such as `#n014` opens the corresponding brief or published puzzle.
+Each plate in the workshop opens a brief with its picture, tier, estimated minutes and its desk status. A named reservation link appears when the public board lists that slot as open. A source-only brief stays visible as a preview. If the desk cannot be confirmed, the viewer withholds reservation links. An occupied plate shows the builder or check status. Finished plates open the puzzle. A link such as `#n014` opens the corresponding brief or published puzzle.
 
 Happening now follows the public activity feed while the page is visible. The gallery independently refreshes `./pictures/index.json`. New art appears when Pages publishes it. A failed refresh keeps the last complete edition. If the first index read fails, the viewer tries the three local starter files. The workshop uses the briefs in the index. If a formerly built plate reopens before Pages supplies its brief, the viewer can recover that plate’s metadata from the public board.
 

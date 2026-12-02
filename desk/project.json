@@ -5,10 +5,10 @@
   "licence": "Apache-2.0 (code), CC-BY-4.0 (pictures)",
   "slots": [
     {
-      "pattern": "^pictures/(?<item>n(?:00[1-9]|0[12][0-9]|03[0-3]))\\.json$",
+      "pattern": "^pictures/(?<item>n(?:00[1-9]|0[12][0-9]|03[0-3]|[12][0-9]{2}))\\.json$",
       "item_id": "{item}",
       "max_bytes": 4096,
-      "description": "One original picture, pictures/n001.json to pictures/n033.json. Format: docs/FORMAT.md."
+      "description": "One commissioned picture in the original or sampler folios. See docs/FORMAT.md."
     }
   ],
   "protected": [

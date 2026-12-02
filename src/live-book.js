@@ -1,11 +1,20 @@
 export const project = 'nonogram-almanac';
-export const validId = id => typeof id === 'string' && /^n(?:00[1-9]|0[12][0-9]|03[0-3])$/.test(id);
+export const validId = id => typeof id === 'string' && /^n(?:00[1-9]|0[12][0-9]|03[0-3]|[12][0-9]{2})$/.test(id);
 export const handle = name => typeof name === 'string' && /^~?[a-z0-9][a-z0-9-]{0,38}$/i.test(name) && name !== 'unknown' ? name : '';
 const states = new Set(['claimed', 'submitted', 'checked', 'agreeing']);
+const boardStates = new Map([
+  ['open', 'open'], ['taken', 'claimed'], ['submitted', 'submitted'],
+  ['review', 'checked'], ['merged', 'accepted'],
+]);
+const availabilityLabels = new Map([
+  ['open', 'Open on the desk'], ['unlisted', 'Preview · not listed on the desk'],
+  ['unknown', 'Desk availability unconfirmed'], ['unavailable', 'Unavailable on the desk'],
+]);
 const identity = picture => picture && JSON.stringify([picture.author, picture.rows]);
 
 export function markerText(row) {
-  if (!row) return 'Open plate';
+  if (!row) return availabilityLabels.get('unknown');
+  if (availabilityLabels.has(row.state)) return availabilityLabels.get(row.state);
   if (row.state === 'accepted') return 'Accepted · awaiting publication';
   const who = handle(row.handle);
   if (row.state === 'claimed') return who ? 'Claimed by ' + who : 'Claimed';
@@ -19,6 +28,7 @@ export class LiveBook {
   reopened = new Map();
   lastPublished = new Map();
   briefs = new Map();
+  boardRows = null;
   arrived = new Map();
   cursor = '';
   seq = -1;
@@ -104,7 +114,18 @@ export class LiveBook {
   }
 
   addBoardBriefs(board) {
-    if (board?.project?.slug !== project || !Array.isArray(board.items)) return;
+    this.boardRows = null;
+    if (board?.project?.slug !== project || typeof board.project.state !== 'string'
+      || !Array.isArray(board.items) || board.truncated) return;
+    const rows = new Map();
+    for (const item of board.items) {
+      const id = item?.item_id;
+      if (!validId(id)) continue;
+      const state = board.project.state === 'open' && item.slot_path === 'pictures/' + id + '.json'
+        && !rows.has(id) ? boardStates.get(item.state) : null;
+      rows.set(id, { state: state || 'unavailable' });
+    }
+    this.boardRows = rows;
     const missing = new Set(this.missingBriefs());
     for (const item of board.items) {
       const id = item?.item_id, detail = item?.detail;
@@ -124,8 +145,13 @@ export class LiveBook {
     return this.live.get(id) ?? (this.accepted.has(id) ? { ...this.accepted.get(id), state: 'accepted' } : undefined);
   }
 
+  availability(id) {
+    return this.marker(id) ?? this.boardRows?.get(id)
+      ?? { state: this.boardRows ? 'unlisted' : 'unknown' };
+  }
+
   credit(picture) { return handle(this.accepted.get(picture.id)?.handle) || handle(picture.author); }
-  offline() { this.live.clear(); }
+  offline() { this.live.clear(); this.boardRows = null; }
 }
 
 export async function deskRead(action, cursor, signal) {
@@ -171,22 +197,21 @@ export function watchBook(world, readBook, render, { read = deskRead, schedule =
       session = null;
       for (const timer of timers) cancel(timer);
       timers.clear();
+      if (world.boardRows) {
+        world.boardRows = null;
+        render();
+      }
       return;
     }
     session = new AbortController();
     startLane(session, async (signal, current) => {
-      const page = await read('activity', world.cursor, signal);
+      const [activity, board] = await Promise.allSettled([
+        read('activity', world.cursor, signal), read('board', '', signal),
+      ]);
       if (current.signal.aborted) return;
-      world.activity(page);
-      // An already-built plate has no brief in the Pages index. A withdrawal
-      // can precede its next build. Only then read the public board metadata.
-      if (world.missingBriefs().length) {
-        render();
-        try {
-          const board = await read('board', '', signal);
-          if (!current.signal.aborted) world.addBoardBriefs(board);
-        } catch { /* The next published index also supplies the brief. */ }
-      }
+      if (activity.status === 'rejected') throw activity.reason;
+      world.activity(activity.value);
+      world.addBoardBriefs(board.value);
     }, 0, true);
     startLane(session, async (signal, current) => {
       const edition = await readBook(signal);

@@ -2,7 +2,8 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { IDS, parsePicture, readPictureText } from './desk-check/nonogram.mjs';
+import { commissionedItems, parsePicture, readPictureText } from './desk-check/nonogram.mjs';
+import { samplerStudy } from './sampler-studies.mjs';
 import { studies } from './desk-check/plate-studies.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -16,11 +17,12 @@ function inkPath(rows) {
 
 export function renderThumb(item, picture) {
   const { item_id: id, spec: { size }, detail: { tier } } = item;
-  const [name, , study] = studies[id];
+  const name = item.title;
+  const study = studies[id]?.[2];
   const title = picture ? picture.title : `Study for ${name}`;
   const art = picture
     ? `<path d="${inkPath(picture.rows)}" fill="#222d2a" shape-rendering="crispEdges"/>`
-    : `<path d="${study}" fill="#788a82" fill-rule="evenodd"/>`;
+    : study ? `<path d="${study}" fill="#788a82" fill-rule="evenodd"/>` : samplerStudy(id);
   const units = picture ? size : 32;
   const scale = 120 / units;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
@@ -46,8 +48,8 @@ export function makeThumbs({ root = ROOT, check = false } = {}) {
     if (check) throw new Error(`thumbnail is missing or out of date: ${name}`);
     writeFileSync(target, svg);
   };
-  for (const id of IDS) {
-    const item = JSON.parse(readFileSync(join(root, 'desk/items', id + '.json'), 'utf8'));
+  for (const item of commissionedItems(join(root, 'desk/items'))) {
+    const id = item.item_id;
     const path = join(root, 'pictures', id + '.json');
     const picture = existsSync(path) ? parsePicture(readPictureText(path), id, item.spec.size).picture : null;
     const svg = renderThumb(item, picture);

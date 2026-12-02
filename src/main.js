@@ -1,12 +1,11 @@
 import { puzzleClues, matchesClues, setMark, navigateCell, describePicture } from './engine.js';
 
-import { LiveBook, markerText, watchBook } from './live-book.js';
+import { LiveBook, markerText, validId, watchBook } from './live-book.js';
 import { replayControls } from './book-replay.js';
 import { mountPresence } from './book-presence.js';
 export { LiveBook } from './live-book.js';
 export { planReplay } from './book-replay.js';
 
-const idPattern = /^n(?:00[1-9]|0[12][0-9]|03[0-3])$/;
 const seedIds = ['n001', 'n002', 'n003'];
 const markNames = ['unmarked', 'filled', 'crossed out'];
 
@@ -18,7 +17,7 @@ async function getJson(fetcher, path) {
 
 function bitmapSize(entry) {
   const size = entry?.rows?.length;
-  if (typeof entry?.id !== 'string' || !idPattern.test(entry.id) || typeof entry.title !== 'string'
+  if (typeof entry?.id !== 'string' || !validId(entry.id) || typeof entry.title !== 'string'
     || ![10, 15, 20].includes(size) || !Array.isArray(entry.rows)
     || !entry.rows.every((row) => typeof row === 'string' && row.length === size && !/[^.#]/.test(row))) {
     throw new Error('Invalid picture');
@@ -31,7 +30,7 @@ const countInk = (rows) => rows.join('').replaceAll('.', '').length;
 export async function loadBook(fetcher = fetch) {
   try {
     const data = await getJson(fetcher, './pictures/index.json');
-    if (data?.version !== 1 || !Array.isArray(data.pictures) || data.pictures.length > 33) {
+    if (data?.version !== 1 || !Array.isArray(data.pictures) || data.pictures.length > 233) {
       throw new Error('Invalid picture index');
     }
     const seen = new Set();
@@ -70,7 +69,7 @@ function stats(picture) {
 }
 
 function byline(picture) {
-  return picture.author === 'unknown' ? 'Author unavailable' : `By ${picture.author.replace(/^~/, '')}`;
+  return picture.author === 'unknown' ? 'Author unavailable' : `By ${picture.author}`;
 }
 
 export function clueNote(rows) {
@@ -122,16 +121,40 @@ function plateImage(path, className) {
   return image;
 }
 
+function appendClaim(body, id) {
+  const link = element('a', 'text-link', 'Claim this spot');
+  link.href = 'https://loopfunder.com/help-build/nonogram-almanac?claim=' + encodeURIComponent(id);
+  body.append(element('p', 'claim-guide', 'How it works · Reserve this plate on the board and give the drawing brief to your agent.'), link);
+}
+
+function refreshSlot(card, marker) {
+  const state = marker.state;
+  const label = markerText(marker);
+  const header = card.querySelector('.slot-header');
+  if (card.dataset.state === state && header.title === label) return;
+  card.dataset.state = state;
+  header.title = label;
+  textIfChanged(header.querySelector('.slot-marker'), label);
+  const body = card.querySelector('.slot-body');
+  const claim = body.querySelector('.text-link');
+  if (state === 'open' && !claim) appendClaim(body, card.dataset.plate);
+  if (state !== 'open' && claim) {
+    if (claim === document.activeElement) header.focus({ preventScroll: true });
+    claim.remove();
+    body.querySelector('.claim-guide').remove();
+  }
+}
+
 export function slotCard(item, marker) {
   const { detail, item_id: id, spec, title } = item;
   const card = element('li', 'slot-card');
   card.setAttribute('data-plate', id);
-  card.setAttribute('data-state', marker?.state ?? 'open');
+  card.setAttribute('data-state', marker?.state ?? 'unknown');
   const disclosure = element('details');
   const header = element('summary', 'slot-header');
   const heading = element('div');
   heading.append(element('p', 'folio', `Plate ${id.slice(1)} · ${detail.tier}`), element('h3', '', title));
-  heading.append(element('span', 'slot-effort', `About ${detail.effort.minutes} min`));
+  heading.append(element('span', 'slot-effort', `About ${detail.effort.minutes} min${['light','standard','heavy'].includes(detail.effort.model) ? ' · ' + detail.effort.model + ' effort' : ''}`));
   heading.append(element('span', 'slot-marker', markerText(marker)));
   header.title = markerText(marker);
   header.append(plateImage(detail.preview, 'slot-image'), heading);
@@ -143,11 +166,7 @@ export function slotCard(item, marker) {
   needs.append(...detail.needs.map(line => element('li', '', line)));
   requirements.append(element('summary', '', 'Drawing requirements'), needs, element('p', '', detail.effort.why));
   body.append(requirements);
-  if (!marker) {
-    const link = element('a', 'text-link', 'Claim this spot');
-    link.href = 'https://loopfunder.com/help-build/nonogram-almanac?claim=' + encodeURIComponent(id);
-    body.append(element('p', '', 'How it works · Reserve this plate on the board and give the drawing brief to your agent.'), link);
-  }
+  if (marker?.state === 'open') appendClaim(body, id);
   disclosure.append(header, body);
   card.append(disclosure);
   return card;
@@ -423,9 +442,13 @@ async function mount() {
   // Retain unchanged cards, open briefs and focus across polls and tier changes.
   function reconcile(parent, records) {
     const existing = new Map([...parent.children].map(node => [node.dataset.plate ?? node.dataset.key, node]));
-    for (const [i, { id, key, make }] of records.entries()) {
+    // Remove retired cards first so surviving controls stay attached and focused.
+    const retained = new Set(records.map(record => record.id));
+    for (const [id, node] of existing) {
+      if (!retained.has(id)) node.remove();
+    }
+    for (const [i, { id, key, make, update }] of records.entries()) {
       let node = existing.get(id);
-      existing.delete(id);
       if (!node || keys.get(node) !== key) {
         const next = make(), focused = node?.contains(document.activeElement);
         const details = next.querySelector('details');
@@ -434,10 +457,11 @@ async function mount() {
         node = next;
         keys.set(node, key);
         if (focused) node.querySelector('summary,a')?.focus({ preventScroll: true });
+      } else {
+        update?.(node);
       }
       if (parent.children[i] !== node) parent.insertBefore(node, parent.children[i] ?? null);
     }
-    for (const node of existing.values()) node.remove();
   }
 
   function shelf(entries, outlines = [], highlight, historical = false) {
@@ -469,12 +493,15 @@ async function mount() {
     const selected = live.slots.filter(item => !slotFilter.value || item.detail.tier === slotFilter.value);
     let openCount = 0;
     const records = selected.map(item => {
-      const marker = live.marker(item.item_id);
-      if (!marker) openCount++;
-      return { id: item.item_id, key: JSON.stringify([item, marker?.state, marker?.handle]), make: () => slotCard(item, marker) };
+      const marker = live.availability(item.item_id);
+      if (marker.state === 'open') openCount++;
+      return { id: item.item_id, key: JSON.stringify(item), make: () => slotCard(item, marker),
+        update: card => refreshSlot(card, marker) };
     });
     reconcile(get('slot-list'), records);
-    textIfChanged(get('slot-count'), openCount + (openCount === 1 ? ' open plate' : ' open plates'));
+    textIfChanged(get('slot-count'), live.boardRows
+      ? openCount + (openCount === 1 ? ' open plate on the desk' : ' open plates on the desk')
+      : 'Desk availability unconfirmed');
     get('workshop').hidden = !live.slots.length;
   }
 
@@ -500,7 +527,7 @@ async function mount() {
     const changes = rows.filter(r => previousRows.get(r.id) !== r.label).map(r => r.title + ' · ' + r.label);
     for (const [id] of previousRows) {
       if (!current.has(id) && live.briefs.has(id) && !pictures.some(p => p.id === id))
-        changes.push(live.briefs.get(id).title + ' · Available in the published edition');
+        changes.push(live.briefs.get(id).title + ' · ' + markerText(live.availability(id)));
     }
     if (changes.length) get('activity-announce').textContent = changes.join('. ');
     previousRows = current;
@@ -564,13 +591,13 @@ async function mount() {
     draw(frame, highlight, end) {
       shelf(frame.pictures, frame.outlines, highlight, !end);
       textIfChanged(get('catalog-status'), 'Replay');
-      get('workshop').hidden = !end || !live.slots.length;
     },
     mode(active) {
       replaying = active;
       get('happening-title').textContent = active ? 'Edition replay' : 'Happening now';
       for (const id of ['activity-list', 'activity-announce', 'people-toggle', 'people-count']) get(id).hidden = active;
       if (active) {
+        get('workshop').hidden = true;
         book.hidden = false; play.hidden = true;
         get('featured').hidden = artToggle.hidden = get('empty').hidden = true;
       } else {

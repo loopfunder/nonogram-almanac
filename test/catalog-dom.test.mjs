@@ -39,16 +39,16 @@ test('catalogue DOM keeps the solution masked until requested and credits its ma
     assert.equal(img.src, picture.preview);
     assert.equal(img.className.includes('partial'), !solved && !reveal);
     assert.ok(nodes.some(node => node.href === '#n009'));
-    assert.ok(nodes.some(node => node.textContent === 'By inker'));
+    assert.ok(nodes.some(node => node.textContent === 'By ~inker'));
   }
 });
 
 test('an open plate renders every requirement, its study and an agent contribution link', t => {
   globalThis.document = { createElement: tag => new TestElement(tag) };
   t.after(() => { delete globalThis.document; });
-  const nodes = [...slotCard(item).descendants()];
+  const nodes = [...slotCard(item, {state:'open'}).descendants()];
   const texts = nodes.map(node => node.textContent).join('\n');
-  for (const expected of [item.detail.summary, 'starter', '7 min', item.detail.effort.why, ...item.detail.needs]) {
+  for (const expected of [item.detail.summary, 'starter', '7 min', 'light effort', item.detail.effort.why, ...item.detail.needs]) {
     assert.ok(texts.includes(expected), expected);
   }
   assert.equal(nodes.find(node => node.tagName === 'img').src, item.detail.preview);

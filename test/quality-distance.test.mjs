@@ -60,8 +60,14 @@ test('only an exact archived file in publication can use the old floor', async t
 
 test('a lower tier must meet an existing higher tier plate’s distance', () => {
   const size = rows.length;
-  const changed = rows.map((line, r) => [...line].map((cell, c) =>
-    (r * size + c) % 8 === 0 ? (cell === '#' ? '.' : '#') : cell).join(''));
+  const changed = rows.map((line, r) => [...line].map((cell, c) => {
+    const index = r * size + c;
+    if (r === 2) return '#';
+    return index >= 86 && index < 92 ? (cell === '#' ? '.' : '#') : cell;
+  }).join(''));
+  const teaching = JSON.stringify({ id: 'n004', title: 'Teaching reference', rows: changed });
+  assert.match(checkPicture(teaching, { expectedId: 'n004', spec: loadSpec('desk/items', 'n004') }).errors[0],
+    /6 lines with separated runs/);
   const text = JSON.stringify({ id: 'n004', title: 'Test sail', rows });
   const spec = { size, min_filled_pct: 30, max_filled_pct: 70, no_empty_lines: true,
     quality: { patterns: 5, splitLines: 6, clueKinds: 8, distance: 10 } };

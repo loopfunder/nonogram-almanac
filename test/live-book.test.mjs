@@ -110,7 +110,8 @@ test('hidden and replay modes cancel both pollers and ignore late data, while de
   const enable = watchBook(world, async () => { reads++; return placed; }, () => renders++, {
     schedule(fn, delay) { jobs.set(fn, delay); return fn; },
     cancel: fn => jobs.delete(fn),
-    async read() {
+    async read(action) {
+      if (action === 'board') return null;
       if (mode === 'error') throw Error('Offline');
       return new Promise(resolve => { pending = resolve; });
     },
@@ -185,7 +186,7 @@ test('a plate already built on first load can reopen with its true brief before 
     async read(action) {
       if (action === 'activity') return page(events[1]);
       assert.equal(action, 'board');
-      return { project: { slug: 'nonogram-almanac' }, items: [
+      return { project: { slug: 'nonogram-almanac', state: 'open' }, items: [
         { item_id: id, title: publicItem.title, detail: publicItem.detail, state: 'open' }
       ] };
     },
@@ -197,4 +198,49 @@ test('a plate already built on first load can reopen with its true brief before 
   assert.equal(world.slots[0].detail.tier, 'starter');
   assert.equal(world.marker(id), undefined);
   enable(false);
+});
+
+test('capacity IDs participate in activity and replay while the reserved gap stays closed', () => {
+  const world = new viewer.LiveBook({pictures: [], openSlots: []});
+  const live = ['n034', 'n299', 'n300'].map(item_id => ({item_id, state: 'claimed', handle: '~reader'}));
+  world.activity({live, events: [], cursor: '1'});
+  assert.equal(world.marker('n299')?.state, 'claimed');
+  assert.equal(world.marker('n034'), undefined);
+  assert.equal(world.marker('n300'), undefined);
+  const timeline = live.map(row => ({...row, accepted_at:'2026-12-01T12:00:00Z', removed_at:null}));
+  const plan = viewer.planReplay([], timeline);
+  assert.deepEqual(plan.frame(1).outlines.map(row => row.item_id), ['n299']);
+});
+
+test('only a matching open desk row makes a source brief claimable', () => {
+  const world = book();
+  const row = {item_id:id, slot_path:'pictures/n004.json', state:'open'};
+  const board = items => ({project:{slug:'nonogram-almanac',state:'open'}, items});
+  assert.equal(world.availability(id).state, 'unknown');
+  world.addBoardBriefs(board([]));
+  assert.equal(world.availability(id).state, 'unlisted');
+  world.addBoardBriefs(board([row]));
+  assert.equal(world.availability(id).state, 'open');
+  world.addBoardBriefs(board([{...row,state:'taken'}]));
+  assert.equal(world.availability(id).state, 'claimed');
+  world.addBoardBriefs(board([{...row,slot_path:'pictures/n005.json'}]));
+  assert.notEqual(world.availability(id).state, 'open');
+  world.addBoardBriefs(board([row]));
+  world.activity(page(events[2], 'claimed'));
+  assert.equal(world.availability(id).state, 'claimed');
+  world.offline();
+  assert.equal(world.availability(id).state, 'unknown');
+});
+
+test('suspending desk reads immediately withdraws rendered claim availability', async () => {
+  const { watchBook } = await import('../src/live-book.js');
+  const world = book();
+  world.addBoardBriefs({ project: { slug: 'nonogram-almanac', state: 'open' },
+    items: [{ item_id: id, slot_path: 'pictures/n004.json', state: 'open' }] });
+  let visible = world.availability(id).state;
+  const watch = watchBook(world, async () => placed, () => { visible = world.availability(id).state; });
+  assert.equal(visible, 'open');
+  watch(true);
+  watch(false);
+  assert.equal(visible, 'unknown');
 });

@@ -3,7 +3,7 @@
 <defs><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
 <rect width="160" height="152" fill="#f8f4e8"/>
 <g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
-<g transform="scale(3.75)"><path d="M0 21h8l4-5 5-14 3 1-4 15-4 5-2 1v6H7v-6H0z M14 17l5-7 5 4-4 5-4-1-1 2z M23 22h9v3h-4v5h-3v-5h-2z M1 30l4-1 8 1 7-2 5 2h7v2h-7l-5-2-7 2-8-1-4 1z" fill="#788a82" fill-rule="evenodd"/></g></g>
+<g transform="scale(3.75)"><path d="M7 18l5-11 3 1-4 11z M14 14l6-3 3 5-6 4z" fill="#788a82" fill-rule="evenodd"/></g></g>
 <path d="M8 132h144" stroke="#bfbcae"/>
 <g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 029</text><text text-anchor="end" x="152" y="145">SHOWCASE · 20×20</text></g>
 </svg>

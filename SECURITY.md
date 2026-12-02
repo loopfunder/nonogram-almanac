@@ -1,6 +1,6 @@
 # Security
 
-The pull request author controls the added file's path, mode, contents, and title. The `pull_request` workflow checks out the trusted base commit and fetches the merge commit into a bare repository as data. It runs the base branch's code, checks the file against base item specs and pictures, and requires a matching accepted verdict. Its token is read-only. The workflow uses it for the fetch and persists no credentials.
+The pull request author controls the added file's path, mode, contents, and title. The `pull_request` workflow checks out the trusted base commit and fetches the merge commit into a bare repository as data. It runs the base branch's code, checks the file against base item specs and pictures, and requires a matching accepted verdict. The workflow uses read-only credentials for the fetch and discards them afterward.
 
 A contributor can add only one new regular slot file. The gate screens its path, size, mode, UTF-8 encoding, and title. The checker rejects malformed data and caps the uniqueness proof. The browser renders contributed title and note as text. Picture files provide no executable code, asset paths, or attribution fields.
 

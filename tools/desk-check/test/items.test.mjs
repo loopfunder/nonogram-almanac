@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { loadProject, matchSlot, isSafePath, ITEM_ID_RE } from '../lib/common.mjs';
+import { samplerItem } from '../../sampler-studies.mjs';
 import { buildAllItems } from '../make-items.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -12,8 +13,13 @@ const items = files.map((name) => JSON.parse(readFileSync(new URL(name, itemsDir
 
 test('generated item files match the thirty open slots and three seed slots', () => {
   const ids = Array.from({ length: 33 }, (_, i) => `n${String(i + 1).padStart(3, '0')}`);
-  assert.deepEqual(files, ids.map((id) => `${id}.json`));
-  assert.deepEqual(items, buildAllItems());
+  const originalFiles = files.filter(name => !/^n[12][0-9]{2}\.json$/.test(name));
+  assert.deepEqual(originalFiles, ids.map((id) => `${id}.json`));
+  assert.deepEqual(items.filter(item => ids.includes(item.item_id)), buildAllItems());
+  for (const name of files.filter(name => !originalFiles.includes(name))) {
+    const id = name.slice(0, -5);
+    assert.deepEqual(items[files.indexOf(name)], samplerItem(id));
+  }
   assert.equal(project.slug, 'nonogram-almanac');
   assert.ok(project.protected.includes('pictures/index.json'));
   assert.equal(matchSlot(project, 'pictures/n034.json'), null);

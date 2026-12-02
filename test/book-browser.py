@@ -70,6 +70,11 @@ def check(p, width, executable):
                     if full_outage:
                         return route.abort()
                     data = {"project": "nonogram-almanac", "items": history, "truncated": False}
+                elif action == "board":
+                    if offline or full_outage:
+                        return route.abort()
+                    data = {"project": {"slug": "nonogram-almanac", "state": "open"},
+                            "items": [{**item, "state": "open"} for item in index["openSlots"]]}
                 elif action == "activity":
                     if offline:
                         return route.abort()
@@ -101,6 +106,7 @@ def check(p, width, executable):
         expect(summary).to_contain_text("starter")
         expect(summary).to_contain_text("8 min")
         assert page.evaluate("window.joins || 0") == 0
+        expect(slot).to_have_attribute("data-state", "open")
         for item in index["openSlots"]:
             card = page.locator('#slot-list [data-plate="' + item["item_id"] + '"]')
             assert card.locator("a").get_attribute("href") == "https://loopfunder.com/help-build/nonogram-almanac?claim=" + item["item_id"]

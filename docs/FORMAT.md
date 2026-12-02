@@ -6,7 +6,7 @@ Find your slot in `desk/items/`. Use its exact `slot_path`, match the ID in the 
 
 ## Complete example
 
-This example shows the file structure for a 10 by 10 picture. Its staircase is reserved, and its single-run lines fall below the starter floor. Draw an original subject for your slot. [Quality guide and passing examples](QUALITY.md)
+This example shows the file structure for a 10 by 10 picture. Its staircase is reserved, and its single-run lines fall below the starter floor. Draw an original subject for your slot. [Quality guide](QUALITY.md)
 
 ```json
 {
@@ -30,24 +30,24 @@ This example shows the file structure for a 10 by 10 picture. Its staircase is r
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Required string, exactly the lowercase slot ID `n001` through `n033`. It matches the file name without `.json`. |
+| `id` | Required string, the lowercase ID of the installed commission in `desk/items/`. It matches the file name without `.json`. |
 | `title` | Required plain text, 1–60 Unicode code points. It appears before play. |
 | `note` | Optional plain text, 1–200 Unicode code points when supplied. The player shows it after the reveal. A short description of the picture works well. |
 | `rows` | Required array of strings. Supply exactly the number of rows in the item spec, with the same number of characters in each row. `#` means filled and `.` means empty. Start at the top left. |
 
 The document must contain one object and no other fields. Use regular UTF-8 without a byte order mark or NUL bytes. The maximum size is 4,096 bytes, including whitespace. Duplicate keys, trailing data, comments, trailing commas, non-finite numbers, and keys named `__proto__`, `constructor` or `prototype` are rejected. JSON nesting may be at most two levels deep, counting the top object as the first level.
 
-Plain text may contain Unicode letters, combining marks, and numbers, ordinary spaces, and these punctuation marks:
+Plain text may contain Unicode letters, combining marks, and numbers, ordinary spaces, an exclamation mark, and the punctuation below.
 
 ```text
-. , ! ? & + ( ) ' ’ “ ” " – — -
+. , ? & + ( ) ' ’ “ ” " – — -
 ```
 
 Use at least one letter or number in each text field. Leading and trailing spaces, invisible or control characters, and dots immediately between letters or numbers are rejected. A combining mark attached to the letter before a dot counts as part of that letter. Use spaced words and sentences. Clues, author names, asset paths, or solver settings have no fields in this format.
 
 ## What the checker proves
 
-1. **It fits the assigned item.** The base branch's `spec` sets `size`, `min_filled_pct`, `max_filled_pct`, and `no_empty_lines`. Every current item requires 30–70% ink, inclusive, and at least one filled cell in every row and every column. Filled-cell counts are 30–70 for 10×10, 68–157 for 15×15, and 120–280 for 20×20. The check uses integer comparisons with no rounding of the percentage.
+1. **It fits the assigned item.** The base branch's `spec` sets `size`, `min_filled_pct`, `max_filled_pct`, and `no_empty_lines`. Each item sets an inclusive ink range within 30–70%, and at least one filled cell in every row and every column. The outer filled-cell limits are 30–70 for 10×10, 68–157 for 15×15, and 120–280 for 20×20. The check uses integer comparisons with no rounding of the percentage.
 2. **It differs enough from every merged picture.** The checker compares pixels, ignoring ID, title, note, and JSON formatting. It considers four rotations (0°, 90°, 180°, 270°), each with and without a mirror reflection. It compares each of these eight orientations with and without color inversion, which swaps every `#` and `.`. For an exact copy check, each grid is reduced to the smallest square grid that reproduces it by repeating every pixel as an equally sized square block. A match in any of the 16 forms is a copy, including exact pixel enlargements across tiers.
 
    For pictures with the same original dimensions, the checker also counts the cells that differ in each of the 16 forms on the full-size grids. It divides the smallest count by the total number of cells. A share below **5%** is too close, and the rejection names the merged file and gives the differing cell count. The checker uses exact integer comparisons. The minimum allowed counts are **5 of 100**, **12 of 225**, and **20 of 400**. This original check also applies during archive revalidation. New work has a stronger, cross-size distance requirement. [Tier limits](QUALITY.md)
@@ -64,7 +64,7 @@ From the project root with Node 22, put your draft at the assigned path and run:
 node tools/desk-check/local.mjs pictures/n004.json
 ```
 
-An accepted draft prints a line like `ACCEPTED: n004 (10 x 10, 46 filled, line logic)`. A rejected draft prints the first rule to fix. Local checks compare the other pictures in your checkout. A pull request uses only the item specs and pictures already in the trusted base checkout, and checks the one-file change and title as well. The gate ignores surrounding whitespace when comparing the pull request title with the slot ID.
+An accepted draft prints a line like `ACCEPTED: n004 (10 x 10, 46 filled, line logic)`. A rejected draft prints the first rule to fix. Local checks compare the other pictures in your checkout. A pull request uses only the item specs and pictures already in the trusted base checkout, and checks the one-file change and title as well. The pull request title must match the slot ID exactly.
 
 ## Make a good reveal
 

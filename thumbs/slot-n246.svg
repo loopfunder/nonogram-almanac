@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 152" width="160" height="152" role="img">
+<title>Study for Poppy with pennant fringe · plate 246</title>
+<defs><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
+<rect width="160" height="152" fill="#f8f4e8"/>
+<g transform="translate(20 6)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
+<g transform="scale(3.75)"><g id="study"><path fill="#eee3cf" d="M2 3h24v18H2z"/><path fill="none" stroke="#394e4a" stroke-width="1.1" stroke-linejoin="round" d="M8 15q-5-7 2-8l4 4q4-8 7-2l-4 7 M13 13l2 1"/><path fill="none" stroke="#9b603e" stroke-width="1.2" transform="translate(10 22)" d="M2 1h14 M3 1l2 5 2-5m2 0 3 3 2-3"/></g></g></g>
+<path d="M8 132h144" stroke="#bfbcae"/>
+<g fill="#324641" font-family="monospace" font-size="9"><text x="8" y="145">PL. 246</text><text text-anchor="end" x="152" y="145">SHOWCASE · 20×20</text></g>
+</svg>

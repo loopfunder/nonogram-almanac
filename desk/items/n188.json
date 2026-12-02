@@ -1,0 +1,40 @@
+{
+  "item_id": "n188",
+  "title": "Key with arch course",
+  "brief": "Join an open key bow to a shaft with an uneven toothed bit. Raise a sequence of archways in the border. Leave an opening beneath each crown.\n\nUse the illustration as a composition study. Draw your own standard plate. Draw a 15 × 15 grid with 34–46% ink and at least one filled cell in every row and column. Draw at least 6 distinct row patterns and 6 distinct column patterns. Give at least 14 lines two or more separate ink runs, counting rows and columns together. Use at least 14 different ordered clue lists across both axes. Differ by at least 13% of the image area from each reference after resizing, turns, mirrors and inversion. Give the clues exactly one solution within 100,000 solver line checks.\n\nRead docs/FORMAT.md and docs/QUALITY.md. Save one JSON file at pictures/n188.json with id, title, rows and an optional note. Use # for ink and . for paper. Run node tools/desk-check/local.mjs pictures/n188.json and title the pull request n188.\n\nThe book credits the accepted plate to its contributor. Pictures carry the CC BY 4.0 licence.",
+  "acceptance": "One UTF-8 file of at most 4,096 bytes in the assigned standard slot. Draw a 15 × 15 grid with 34–46% ink and at least one filled cell in every row and column. Draw at least 6 distinct row patterns and 6 distinct column patterns. Give at least 14 lines two or more separate ink runs, counting rows and columns together. Use at least 14 different ordered clue lists across both axes. Differ by at least 13% of the image area from each reference after resizing, turns, mirrors and inversion. Give the clues exactly one solution within 100,000 solver line checks. The local check prints ACCEPTED.",
+  "slot_path": "pictures/n188.json",
+  "check_kind": "auto",
+  "points": 3,
+  "depends_on": [],
+  "spec": {
+    "size": 15,
+    "min_filled_pct": 34,
+    "max_filled_pct": 46,
+    "no_empty_lines": true,
+    "quality": {
+      "patterns": 6,
+      "splitLines": 14,
+      "clueKinds": 14,
+      "distance": 13
+    }
+  },
+  "detail": {
+    "summary": "Join an open key bow to a shaft with an uneven toothed bit. Raise a sequence of archways in the border. Leave an opening beneath each crown.",
+    "tier": "standard",
+    "effort": {
+      "minutes": 20,
+      "model": "standard",
+      "why": "Fitting multiple parts into 225 cells takes a second drawing pass, especially where gaps share the same clues."
+    },
+    "preview": "thumbs/slot-n188.svg",
+    "needs": [
+      "Draw a 15 × 15 grid with 34–46% ink and at least one filled cell in every row and column.",
+      "Draw at least 6 distinct row patterns and 6 distinct column patterns.",
+      "Give at least 14 lines two or more separate ink runs, counting rows and columns together.",
+      "Use at least 14 different ordered clue lists across both axes.",
+      "Differ by at least 13% of the image area from each reference after resizing, turns, mirrors and inversion.",
+      "Give the clues exactly one solution within 100,000 solver line checks."
+    ]
+  }
+}

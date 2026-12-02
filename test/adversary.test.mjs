@@ -59,12 +59,15 @@ function check(rows, fields = {}, settings = {}) {
     { expectedId: 'n004', spec, archived: true, ...settings });
 }
 
-// The full boundary lines and the fifth cell of the penultimate column are
-// forced. A gap separates this frame from the core, preserving the solutions
-// and supplying three distinct patterns on each axis.
+// The solid foot and right edge force the lower staircase. Only the small
+// core can branch. At most ten split lines keep this fixture below the
+// showcase commissioning floor at every iteration.
 function frame(core) {
-  return Array.from({ length: 10 }, (_, r) =>
-    r >= 6 ? '##########' : (core[r] ?? '').padEnd(8, '.') + (r === 5 ? '##' : '.#'));
+  return Array.from({ length: 20 }, (_, r) => {
+    if (r >= 12) return '#'.repeat(20);
+    if (r >= 5) return '#'.repeat(r - 3).padStart(20, '.');
+    return (core[r] ?? '').padEnd(19, '.') + '#';
+  });
 }
 
 test('independent row enumerator agrees on 1024 distinct puzzles and their original uniqueness verdicts', t => {
@@ -84,7 +87,7 @@ test('independent row enumerator agrees on 1024 distinct puzzles and their origi
     const expected = referenceCount(clues);
     assert.deepEqual(deriveClues(core), clues, key);
     assert.equal(countSolutions(clues).solutions, expected, key);
-    const result = check(frame(core));
+    const result = check(frame(core), { id: 'n003' }, { expectedId: 'n003', spec: loadSpec('desk/items', 'n003') });
     if (expected === 1) {
       unique++;
       assert.ok(result.ok, key + ' ' + result.errors.join(' '));
@@ -114,9 +117,11 @@ function forSlot(id, rows, fields = {}, options = {}) {
 // A full first row fixes the tops of all single-run columns.
 function skyline(size, ink) {
   const patterns = Math.ceil(size / 4);
-  const heights = [size, ...Array.from({ length: size - 1 }, (_, c) => c < patterns - 1 ? c + 1 : 1)];
-  const extraInk = ink - heights.reduce((sum, height) => sum + height, 0);
-  for (let i = 0; i < extraInk; i++) heights[patterns + i % (size - patterns)]++;
+  const steps = Array.from({ length: patterns - 1 }, (_, i) => i + 1);
+  const middle = size - patterns;
+  const rest = ink - size - steps.reduce((sum, n) => sum + n, 0);
+  const heights = [...steps, ...Array.from({ length: middle }, (_, i) =>
+    Math.floor((rest + i) / middle)), size];
   return Array.from({ length: size }, (_, r) => heights.map(h => h > r ? '#' : '.').join(''));
 }
 
@@ -169,7 +174,7 @@ test('text and JSON boundaries preserve honest Unicode, including supplementary 
   }
   for (const rows of [drawing.slice(1), [...drawing, drawing[0]], ['#'.repeat(9), ...drawing.slice(1)],
     ['#'.repeat(11), ...drawing.slice(1)], ['#'.repeat(9) + '＃', ...drawing.slice(1)],
-    ['.'.repeat(10), ...drawing.slice(1)], drawing.map(row => row.slice(0, -1) + '.')]) {
+    ['.'.repeat(10), ...Array(9).fill('##########')], Array(10).fill('#########.')]) {
     assert.equal(check(rows).ok, false);
   }
   for (const id of ['n001', 'n033']) {

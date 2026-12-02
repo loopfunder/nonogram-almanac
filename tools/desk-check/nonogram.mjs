@@ -2,17 +2,19 @@
 // Checks picture data. CI passes only trusted base directories and the gate's
 // scratch record. Direct use defaults to this checkout's specs and pictures.
 import { createHash } from 'node:crypto';
-import { constants, closeSync, fstatSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { constants, closeSync, fstatSync, lstatSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { decodeUtf8, finish, summary } from './lib/common.mjs';
+import { decodeUtf8, finish, readBoundedFile, summary } from './lib/common.mjs';
 import { parseStrictJson } from './lib/strict-json.mjs';
 import { countSolutions, deriveClues, MAX_LINE_CHECKS } from './lib/nonogram-solver.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const MAX_BYTES = 4096;
-export const IDS = Object.freeze(Array.from({ length: 33 }, (_, index) => `n${String(index + 1).padStart(3, '0')}`));
+export const ORIGINAL_IDS = Object.freeze(Array.from({ length: 33 }, (_, index) => `n${String(index + 1).padStart(3, '0')}`));
+export const SAMPLER_IDS = Object.freeze(Array.from({ length: 200 }, (_, i) => 'n' + (100 + i)));
+export const IDS = Object.freeze([...ORIGINAL_IDS, ...SAMPLER_IDS]);
 const ID_SET = new Set(IDS);
 const FIELDS = new Set(['id', 'title', 'note', 'rows']);
 const PLAIN = /^[\p{L}\p{M}\p{N} .,!?&+()'’“”"–—-]+$/u;
@@ -42,12 +44,14 @@ export function validateSpec(spec) {
   return null;
 }
 
-export function loadSpec(dir, id) {
-  if (!ID_SET.has(id)) throw new Error('invalid item id; use n001 to n033');
+export function loadCommission(dir, id) {
+  if (!ID_SET.has(id)) throw new Error('invalid item id; use n001 to n033 or n100 to n299');
   const label = `desk/items/${id}.json`;
   let raw, item;
   try {
-    raw = readFileSync(join(dir, `${id}.json`), 'utf8');
+    const path = join(dir, id + '.json');
+    if (!lstatSync(path).isFile()) throw new Error('not a regular commission');
+    raw = readBoundedFile(path, 65536).toString('utf8');
   } catch {
     throw new Error(`no item spec found at ${label}`);
   }
@@ -61,7 +65,17 @@ export function loadSpec(dir, id) {
   }
   const error = validateSpec(item.spec);
   if (error) throw new Error(`${label}: ${error}`);
-  return item.spec;
+  return item;
+}
+
+export function loadSpec(dir, id) {
+  return loadCommission(dir, id).spec;
+}
+
+// The founding edition is mandatory. Further folios exist only when installed on base.
+export function commissionedItems(dir) {
+  return IDS.filter(id => ORIGINAL_IDS.includes(id) || lstatSync(join(dir, id + '.json'), { throwIfNoEntry: false }))
+    .map(id => loadCommission(dir, id));
 }
 
 // Bound reads independently of the gate, including direct and local use.
@@ -114,7 +128,7 @@ export function parsePicture(text, expectedId, size) {
   if (Object.keys(picture).some((field) => !FIELDS.has(field))) {
     throw new Error('unknown field: use only id, title, note and rows');
   }
-  if (!ID_SET.has(picture.id)) throw new Error('id must be n001 to n033');
+  if (!ID_SET.has(picture.id)) throw new Error('id must be n001 to n033 or n100 to n299');
   if (picture.id !== expectedId) throw new Error(`id must match the assigned slot id ${expectedId}`);
   validateText('title', picture.title, 60);
   if (Object.hasOwn(picture, 'note')) validateText('note', picture.note, 200);
@@ -212,6 +226,15 @@ function minimumCellDistance(forms, bitmap) {
 }
 
 const formatRows = Array.from({ length: 10 }, (_, r) => '#'.repeat(10 - r).padEnd(10, '.'));
+// Fingerprints of the four retired teaching plates, using the same orientation
+// and exact-scale normalization as the collection's duplicate check.
+const retiredStudies = new Map([
+  ['f4d59128db0f54c8f8e45c002f40400153e0baeba4879357697946ff9176734e', 'Bell Buoy'],
+  ['0be6f3e3538044bf9dd36775ed4618e6cea62d15bf1a12b3508f29018c96a626', 'First Boil'],
+  ['258c987ec3249f4525c72ce24cc84dbcb62078efc50887d773a039605e268929', 'The Station Pilot'],
+  ['9222f71403162878cd9059b86b0b955c7becb6e05380efc57dcb95009813d624', 'Running Before the Wind'],
+]);
+
 const workedExample = pictureReference('Sand steps in docs/FORMAT.md', formatRows);
 
 export function readLegacy(specs) {
@@ -264,6 +287,8 @@ export function checkPicture(text, { expectedId, spec, existing = [], archived =
   }
   const { rows } = picture;
   const key = canonicalKey(rows);
+  const study = retiredStudies.get(createHash('sha256').update(key).digest('hex'));
+  if (study) return rejected(`“${study}” is a retired worked example; draw an original picture for this plate`);
   const copy = existing.find((entry) => entry.key === key);
   if (copy) {
     const limit = archived ? MIN_DIFFERING_PERCENT : Math.max(spec.quality.distance, copy.distance);
@@ -354,6 +379,7 @@ function main() {
         throw new Error(`gate.json for a ${gate.kind === 'remove' ? 'removal' : 'submission'} has no valid path or item id`);
       }
       if (gate.kind === 'remove') {
+        if (SAMPLER_IDS.includes(id)) loadSpec(values.specs, id);
         result = { stage: 'nonogram', kind: 'remove', accepted: true, item_id: id, summary: `removal of ${gate.path} by the desk` };
       } else {
         if (gate.file !== 'submission.json') throw new Error('gate.json has an invalid add record');

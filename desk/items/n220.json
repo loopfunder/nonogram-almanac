@@ -1,0 +1,40 @@
+{
+  "item_id": "n220",
+  "title": "Songbird with stair braid",
+  "brief": "Give the small bird a pointed beak and a tail that lifts clear of its perch. Build a second register of interlocking steps. Offset the landings so their corners read in sequence.\n\nUse the illustration as a composition study. Draw your own starter plate. Draw a 10 × 10 grid with 32–43% ink and at least one filled cell in every row and column. Draw at least 5 distinct row patterns and 5 distinct column patterns. Give at least 7 lines two or more separate ink runs, counting rows and columns together. Use at least 8 different ordered clue lists across both axes. Differ by at least 10% of the image area from each reference after resizing, turns, mirrors and inversion. Give the clues exactly one solution within 100,000 solver line checks.\n\nRead docs/FORMAT.md and docs/QUALITY.md. Save one JSON file at pictures/n220.json with id, title, rows and an optional note. Use # for ink and . for paper. Run node tools/desk-check/local.mjs pictures/n220.json and title the pull request n220.\n\nThe book credits the accepted plate to its contributor. Pictures carry the CC BY 4.0 licence.",
+  "acceptance": "One UTF-8 file of at most 4,096 bytes in the assigned starter slot. Draw a 10 × 10 grid with 32–43% ink and at least one filled cell in every row and column. Draw at least 5 distinct row patterns and 5 distinct column patterns. Give at least 7 lines two or more separate ink runs, counting rows and columns together. Use at least 8 different ordered clue lists across both axes. Differ by at least 10% of the image area from each reference after resizing, turns, mirrors and inversion. Give the clues exactly one solution within 100,000 solver line checks. The local check prints ACCEPTED.",
+  "slot_path": "pictures/n220.json",
+  "check_kind": "auto",
+  "points": 1,
+  "depends_on": [],
+  "spec": {
+    "size": 10,
+    "min_filled_pct": 32,
+    "max_filled_pct": 43,
+    "no_empty_lines": true,
+    "quality": {
+      "patterns": 5,
+      "splitLines": 7,
+      "clueKinds": 8,
+      "distance": 10
+    }
+  },
+  "detail": {
+    "summary": "Give the small bird a pointed beak and a tail that lifts clear of its perch. Build a second register of interlocking steps. Offset the landings so their corners read in sequence.",
+    "tier": "starter",
+    "effort": {
+      "minutes": 8,
+      "model": "light",
+      "why": "A hundred cells leave room for a silhouette and a few gaps. Allow time to adjust a run after checking uniqueness."
+    },
+    "preview": "thumbs/slot-n220.svg",
+    "needs": [
+      "Draw a 10 × 10 grid with 32–43% ink and at least one filled cell in every row and column.",
+      "Draw at least 5 distinct row patterns and 5 distinct column patterns.",
+      "Give at least 7 lines two or more separate ink runs, counting rows and columns together.",
+      "Use at least 8 different ordered clue lists across both axes.",
+      "Differ by at least 10% of the image area from each reference after resizing, turns, mirrors and inversion.",
+      "Give the clues exactly one solution within 100,000 solver line checks."
+    ]
+  }
+}

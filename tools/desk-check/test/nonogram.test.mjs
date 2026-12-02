@@ -97,10 +97,7 @@ function orientations(rows) {
 }
 
 test('all sixteen transforms ignore title and note and report exact copies', () => {
-  const rows = [
-    '...##.....', '..####....', '..######..', '.########.', '#####..##.',
-    '.####..##.', '..####....', '...####...', '....####..', '.....#####',
-  ];
+  const rows = JSON.parse(readFileSync('pictures/n001.json')).rows;
   const variations = orientations(rows);
   assert.equal(new Set(variations.map((grid) => grid.join('/'))).size, 16);
   const existing = [pictureReference('n001.json', rows)];
