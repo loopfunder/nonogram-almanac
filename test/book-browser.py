@@ -168,10 +168,27 @@ def check(p, width, executable):
         expect(page.locator("#activity-list")).to_contain_text("Published buoy")
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         live = page.locator("#picture-list").inner_text()
+        # A timeline can arrive after the player mounts. Hold its real fetch until
+        # the loading state has been observed so keyboard checks cannot race it.
+        page.evaluate("""() => {
+          const fetchNow = window.fetch.bind(window);
+          window.fetch = async (...args) => {
+            const response = await fetchNow(...args);
+            if (new URL(args[0], location.href).searchParams.get('action') === 'timeline') {
+              await new Promise(resolve => { window.releaseTimeline = resolve; });
+            }
+            return response;
+          };
+        }""")
         page.locator("#replay-link").click()
         expect(page.locator("#replay-play")).to_have_text("Play")
         expect(page.locator("#picture-list > li")).to_have_count(0)
         scrub = page.locator("#replay-step")
+        expect(scrub).to_be_disabled()
+        page.wait_for_function("typeof window.releaseTimeline === 'function'")
+        page.evaluate("window.releaseTimeline()")
+        expect(scrub).to_be_enabled()
+        expect(scrub).to_have_value("0")
         scrub.focus()
         for _ in range(4):
             page.keyboard.press("ArrowRight")
