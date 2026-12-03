@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 135" width="360" height="270" role="img">
+<title>Beyond the Saddle · partial study · plate 028</title>
+<defs><pattern id="grid" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6V0H6" fill="none" stroke="#d2cdc0" stroke-width=".7"/></pattern></defs>
+<rect width="180" height="135" fill="#f8f4e8"/>
+<g transform="translate(30 7.5)"><rect width="120" height="120" fill="url(#grid)" stroke="#c4c3b6"/>
+<g transform="scale(6)"><path d="M7 0h6v1h-6zM5 1h10v1h-10zM4 2h3v1h-3zM8 2h2v1h-2zM12 2h4v1h-4zM3 3h2v1h-2zM7 3h2v1h-2zM11 3h2v1h-2zM15 3h1v1h-1zM2 4h2v1h-2zM6 4h2v1h-2zM11 4h2v1h-2zM2 5h2v1h-2zM6 5h2v1h-2zM10 5h2v1h-2zM2 6h2v1h-2zM6 6h2v1h-2zM10 6h2v1h-2zM2 7h2v1h-2zM6 7h2v1h-2zM10 7h1v1h-1zM3 8h2v1h-2zM7 8h2v1h-2zM4 9h2v1h-2zM7 9h2v1h-2zM5 10h2v1h-2zM0 14h2v1h-2zM0 15h2v1h-2zM0 16h1v1h-1z" fill="#222d2a" shape-rendering="crispEdges"/></g></g>
+</svg>
